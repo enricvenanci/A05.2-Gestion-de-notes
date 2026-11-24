@@ -24,7 +24,7 @@ if ($rol === 'alumno') {
     exit;
 }
 
-include 'sql/conexion/conexion.php';
+require_once __DIR__ . '/sql/conexion/conexion.php';
 
 try {
     $alumnoStmt = $conn->prepare(

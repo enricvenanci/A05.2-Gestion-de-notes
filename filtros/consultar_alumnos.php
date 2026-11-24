@@ -4,6 +4,35 @@ $nombre = isset($_GET['nombre']) && is_string($_GET['nombre'])
     : '';
 $nombre = mb_substr($nombre, 0, 100);
 
+$opcionesPorPagina = [5, 10, 25, 50];
+$porPagina = 10;
+if (isset($_GET['por_pagina'])) {
+    if (is_string($_GET['por_pagina'])) {
+        $valorPorPagina = filter_var($_GET['por_pagina'], FILTER_VALIDATE_INT);
+        if ($valorPorPagina !== false && in_array($valorPorPagina, $opcionesPorPagina, true)) {
+            $porPagina = $valorPorPagina;
+        } else {
+            $filterError = 'La cantidad de resultados por página no es válida.';
+        }
+    } else {
+        $filterError = 'La cantidad de resultados por página no es válida.';
+    }
+}
+
+$paginaSolicitada = 1;
+if (isset($_GET['pagina'])) {
+    if (is_string($_GET['pagina'])) {
+        $valorPagina = filter_var($_GET['pagina'], FILTER_VALIDATE_INT);
+        if ($valorPagina !== false && $valorPagina > 0) {
+            $paginaSolicitada = $valorPagina;
+        } else {
+            $filterError = 'El número de página no es válido.';
+        }
+    } else {
+        $filterError = 'El número de página no es válido.';
+    }
+}
+
 $cicloSeleccionado = 0;
 if (isset($_GET['ciclo']) && is_string($_GET['ciclo'])) {
     $valorCiclo = filter_var($_GET['ciclo'], FILTER_VALIDATE_INT);
@@ -74,20 +103,49 @@ if ($promocionSeleccionada > 0) {
     $parametros['promocion'] = $promocionSeleccionada;
 }
 
+$fromSql = 'FROM usuaris u
+            LEFT JOIN matriculas m ON m.alumno_id = u.id
+            LEFT JOIN asignaturas a ON a.id = m.asignatura_id
+            LEFT JOIN ciclos c ON c.id = a.ciclo_id
+            LEFT JOIN niveles n ON n.id = a.nivel_id
+            LEFT JOIN promociones p ON p.id = m.promocion_id
+            WHERE ' . implode(' AND ', $condiciones);
+
+$countStmt = $conn->prepare('SELECT COUNT(DISTINCT u.id) ' . $fromSql);
+$countStmt->execute($parametros);
+$totalAlumnos = (int) $countStmt->fetchColumn();
+$totalPaginas = max(1, (int) ceil($totalAlumnos / $porPagina));
+$paginaActual = min($paginaSolicitada, $totalPaginas);
+$offset = ($paginaActual - 1) * $porPagina;
+
+$parametrosPaginacion = [
+    'curso' => $cursoSeleccionado,
+    'ciclo' => $cicloSeleccionado,
+    'promocion' => $promocionSeleccionada,
+    'por_pagina' => $porPagina,
+];
+if ($nombre !== '') {
+    $parametrosPaginacion['nombre'] = $nombre;
+}
+
 $sql = 'SELECT u.id, u.nombre, u.apellidos, u.email,
                GROUP_CONCAT(DISTINCT c.nombre ORDER BY c.nombre SEPARATOR ", ") AS ciclo,
                GROUP_CONCAT(DISTINCT n.nombre ORDER BY n.id SEPARATOR ", ") AS curso,
                GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ", ") AS promocion
-        FROM usuaris u
-        LEFT JOIN matriculas m ON m.alumno_id = u.id
-        LEFT JOIN asignaturas a ON a.id = m.asignatura_id
-        LEFT JOIN ciclos c ON c.id = a.ciclo_id
-        LEFT JOIN niveles n ON n.id = a.nivel_id
-        LEFT JOIN promociones p ON p.id = m.promocion_id
-        WHERE ' . implode(' AND ', $condiciones) . '
+        ' . $fromSql . '
         GROUP BY u.id, u.nombre, u.apellidos, u.email
-        ORDER BY u.apellidos, u.nombre';
+        ORDER BY u.apellidos, u.nombre
+        LIMIT :limite OFFSET :offset';
 
 $alumnosStmt = $conn->prepare($sql);
-$alumnosStmt->execute($parametros);
+foreach ($parametros as $nombreParametro => $valorParametro) {
+    $alumnosStmt->bindValue(
+        ':' . $nombreParametro,
+        $valorParametro,
+        is_int($valorParametro) ? PDO::PARAM_INT : PDO::PARAM_STR
+    );
+}
+$alumnosStmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);
+$alumnosStmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$alumnosStmt->execute();
 $alumnos = $alumnosStmt->fetchAll(PDO::FETCH_ASSOC);
