@@ -47,7 +47,7 @@ CREATE TABLE asignatura_profesor (
     CONSTRAINT fk_asignatura_profesor_asignatura
         FOREIGN KEY (asignatura_id) REFERENCES asignaturas(id) ,
     CONSTRAINT fk_asignatura_profesor_usuario
-        FOREIGN KEY (profesor_id) REFERENCES usuaris(id)
+        FOREIGN KEY (profesor_id) REFERENCES usuaris(id) 
 ) ENGINE=InnoDB;
 
 CREATE TABLE matriculas (
