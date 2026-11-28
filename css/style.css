@@ -464,7 +464,8 @@ p {
 #filtro-nombre,
 #filtro-curso,
 #filtro-ciclo,
-#filtro-promocion {
+#filtro-promocion,
+#filtro-por-pagina {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -481,7 +482,8 @@ p {
 
 #curso,
 #ciclo,
-#promocion {
+#promocion,
+#por_pagina {
     min-width: 170px;
 }
 
@@ -610,6 +612,87 @@ p {
     display: flex;
     justify-content: flex-end;
     padding: 14px 6px 6px;
+}
+
+.pagination-summary {
+    margin: 12px 4px 0;
+    color: var(--muted);
+    font-size: 11px;
+    text-align: right;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 14px 0 6px;
+}
+
+.pagination a,
+.pagination span {
+    min-width: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 11px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.pagination a:hover,
+.pagination .is-current {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #fff;
+}
+
+.pagination .is-disabled {
+    color: var(--muted);
+    opacity: 0.6;
+}
+
+.user-create-card,
+.user-list-card {
+    margin-bottom: 18px;
+}
+
+.user-create-form,
+.user-record {
+    padding: 12px;
+}
+
+.user-record {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-warm);
+}
+
+.user-list {
+    display: grid;
+    gap: 12px;
+}
+
+.user-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+
+.user-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.user-self-note {
+    color: var(--muted);
+    font-size: 11px;
 }
 
 /* Lema inferior */

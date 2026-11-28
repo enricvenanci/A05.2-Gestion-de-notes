@@ -94,6 +94,10 @@ INSERT INTO usuaris (id, nombre, apellidos, email, password_hash, rol) VALUES
 (16, 'Jordi', 'Roca Camps', 'jordi.roca@example.com', '$2y$12$FYUWv/gl6sqqh1ugCZXSaueGIiu1GRX6OGP2/4IKih8Dqaf4430Qi', 'alumno'),
 (17, 'Laia', 'Serra Mas', 'laia.serra@example.com', '$2y$12$FYUWv/gl6sqqh1ugCZXSaueGIiu1GRX6OGP2/4IKih8Dqaf4430Qi', 'alumno');
 
+INSERT INTO usuaris (nombre, apellidos, email, password_hash, rol) VALUES
+('Admin', 'Sistema', 'admin@gestio-notes.local',
+ '$2y$10$l9P8vkG6EADlPXzoH6wC7ehTDs3LQ4vEzcHaU88pFKzD1kBvGyEAW', 'admin');
+
 INSERT INTO ciclos (id, nombre) VALUES
 (1, 'Desarrollo de Aplicaciones Web (DAW)'),
 (2, 'Desarrollo de Aplicaciones Multiplataforma (DAM)'),
