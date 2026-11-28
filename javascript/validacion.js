@@ -188,3 +188,140 @@ function validarRegistro() {
 
     return ok;
 }
+
+// ---------- ALUMNOS (crear y modificar) ----------
+function comprobarNombreAlumno() {
+    var nombre = document.getElementById('alumno-nombre');
+    if (!nombre) {
+        return true;
+    }
+
+    var valor = nombre.value.trim();
+    if (valor === '') {
+        mostrarError('alumno-nombre', 'El nombre es obligatorio.');
+        return false;
+    }
+    if (valor.length < 2) {
+        mostrarError('alumno-nombre', 'El nombre debe tener al menos 2 letras.');
+        return false;
+    }
+    if (tieneNumeros(valor)) {
+        mostrarError('alumno-nombre', 'El nombre no puede contener números.');
+        return false;
+    }
+    quitarError('alumno-nombre');
+    return true;
+}
+
+function comprobarApellidosAlumno() {
+    var apellidos = document.getElementById('alumno-apellidos');
+    if (!apellidos) {
+        return true;
+    }
+
+    var valor = apellidos.value.trim();
+    if (valor === '') {
+        mostrarError('alumno-apellidos', 'Los apellidos son obligatorios.');
+        return false;
+    }
+    if (valor.length < 2) {
+        mostrarError('alumno-apellidos', 'Los apellidos deben tener al menos 2 letras.');
+        return false;
+    }
+    if (tieneNumeros(valor)) {
+        mostrarError('alumno-apellidos', 'Los apellidos no pueden contener números.');
+        return false;
+    }
+    quitarError('alumno-apellidos');
+    return true;
+}
+
+function comprobarEmailAlumno() {
+    var email = document.getElementById('alumno-email');
+    if (!email) {
+        return true;
+    }
+
+    var valor = email.value.trim();
+    var formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (valor === '') {
+        mostrarError('alumno-email', 'El correo electrónico es obligatorio.');
+        return false;
+    }
+    if (!formatoEmail.test(valor)) {
+        mostrarError('alumno-email', 'Introduce un correo electrónico válido.');
+        return false;
+    }
+    quitarError('alumno-email');
+    return true;
+}
+
+function comprobarPasswordAlumno() {
+    var password = document.getElementById('alumno-password');
+    if (!password) {
+        return true;
+    }
+
+    function comprobarAsignaturasAlumno() {
+        var asignaturas = document.querySelectorAll('#form-alumno input[name="asignaturas[]"]:checked');
+        var error = document.getElementById('error-alumno-asignaturas');
+        if (!asignaturas || asignaturas.length === 0) {
+            if (error) {
+                error.textContent = 'Selecciona al menos una asignatura.';
+                error.style.display = 'block';
+                error.style.color = 'red';
+                error.style.fontSize = '0.85rem';
+            }
+            return false;
+        }
+        if (error) {
+            error.textContent = '';
+        }
+        return true;
+    }
+
+    if (password.value === '' && password.required) {
+        mostrarError('alumno-password', 'La contraseña inicial es obligatoria.');
+        return false;
+    }
+    if (password.value !== '' && password.value.length < 8) {
+        mostrarError('alumno-password', 'La contraseña debe tener al menos 8 caracteres.');
+        return false;
+    }
+    quitarError('alumno-password');
+    return true;
+}
+
+function validarAlumno() {
+    var ok = true;
+
+    if (!comprobarNombreAlumno()) { ok = false; }
+    if (!comprobarApellidosAlumno()) { ok = false; }
+    if (!comprobarEmailAlumno()) { ok = false; }
+    if (!comprobarPasswordAlumno()) { ok = false; }
+    if (!comprobarAsignaturasAlumno()) { ok = false; }
+
+    return ok;
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    var formAlumno = document.getElementById('form-alumno');
+    if (!formAlumno) {
+        return;
+    }
+
+    var nombre = document.getElementById('alumno-nombre');
+    var apellidos = document.getElementById('alumno-apellidos');
+    var email = document.getElementById('alumno-email');
+    var password = document.getElementById('alumno-password');
+
+    nombre.addEventListener('blur', comprobarNombreAlumno);
+    apellidos.addEventListener('blur', comprobarApellidosAlumno);
+    email.addEventListener('blur', comprobarEmailAlumno);
+    password.addEventListener('blur', comprobarPasswordAlumno);
+    formAlumno.addEventListener('submit', function (event) {
+        if (!validarAlumno()) {
+            event.preventDefault();
+        }
+    });
+});
