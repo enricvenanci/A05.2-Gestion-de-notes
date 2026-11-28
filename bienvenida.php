@@ -24,8 +24,8 @@ $mensajesError = [
 $codigoError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : '';
 $mensajeCodigo = $mensajesError[$codigoError] ?? '';
 
-include 'sql/conexion/conexion.php';
-include 'filtros/consultar_alumnos.php';
+require_once __DIR__ . '/sql/conexion/conexion.php';
+require_once __DIR__ . '/filtros/consultar_alumnos.php';
 
 function e(?string $valor): string
 {
@@ -63,7 +63,7 @@ function e(?string $valor): string
                 <div class="page-icon" aria-hidden="true">&#9670;</div>
                 <div>
                     <h1 class="page-title">Bienvenido, <?= e($userName) ?></h1>
-                    <p class="page-subtitle">Gestión de notas · <?= count($alumnos) ?> alumno(s) registrados</p>
+                    <p class="page-subtitle">Gestión de notas · <?= $totalAlumnos ?> alumno(s) registrados</p>
                 </div>
             </div>
 
@@ -85,8 +85,14 @@ function e(?string $valor): string
                     <a class="btn-primary" href="pages/introducir_notas.php">Introducir o modificar notas</a>
                 </p>
             <?php endif; ?>
+            <?php if ($userRole === 'admin'): ?>
+                <p class="page-action">
+                    <a class="btn-primary" href="usuarios.php">Gestión de usuarios</a>
+                </p>
+            <?php endif; ?>
 
             <form class="filters" id="filtros-alumnos" method="get">
+                <input type="hidden" name="pagina" value="1">
                 <div class="filters__field filters__field--grow" id="filtro-nombre">
                     <label class="filters__label" for="nombre">Buscar alumno</label>
                     <input class="input" type="search" id="nombre" name="nombre" maxlength="100" placeholder="Busca por nombre..." value="<?= e($nombre) ?>">
@@ -124,12 +130,23 @@ function e(?string $valor): string
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="filters__field" id="filtro-por-pagina">
+                    <label class="filters__label" for="por_pagina">Resultados por página</label>
+                    <select class="select" id="por_pagina" name="por_pagina">
+                        <?php foreach ($opcionesPorPagina as $opcionPorPagina): ?>
+                            <option value="<?= $opcionPorPagina ?>" <?= $porPagina === $opcionPorPagina ? 'selected' : '' ?>>
+                                <?= $opcionPorPagina ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <button class="btn-primary" id="btn-filtrar" type="submit">Filtrar</button>
             </form>
 
             <section class="card">
                 <div class="card__head">
                     <span>Listado de alumnos</span>
+                    <span><?= $totalAlumnos ?> resultado(s)</span>
                 </div>
 
                 <?php if (!$alumnos): ?>
@@ -165,6 +182,42 @@ function e(?string $valor): string
                             </tbody>
                         </table>
                     </div>
+                <?php endif; ?>
+
+                <?php if ($totalAlumnos > 0): ?>
+                    <p class="pagination-summary">
+                        Mostrando <?= $offset + 1 ?>–<?= min($offset + count($alumnos), $totalAlumnos) ?>
+                        de <?= $totalAlumnos ?> alumnos
+                    </p>
+                <?php endif; ?>
+
+                <?php if ($totalPaginas > 1): ?>
+                    <?php
+                    $inicioPagina = max(1, $paginaActual - 2);
+                    $finPagina = min($totalPaginas, $inicioPagina + 4);
+                    $inicioPagina = max(1, $finPagina - 4);
+                    ?>
+                    <nav class="pagination" aria-label="Paginación del listado de alumnos">
+                        <?php if ($paginaActual > 1): ?>
+                            <a href="?<?= e(http_build_query(array_merge($parametrosPaginacion, ['pagina' => $paginaActual - 1]))) ?>">Anterior</a>
+                        <?php else: ?>
+                            <span class="is-disabled" aria-disabled="true">Anterior</span>
+                        <?php endif; ?>
+
+                        <?php for ($numeroPagina = $inicioPagina; $numeroPagina <= $finPagina; $numeroPagina++): ?>
+                            <?php if ($numeroPagina === $paginaActual): ?>
+                                <span class="is-current" aria-current="page"><?= $numeroPagina ?></span>
+                            <?php else: ?>
+                                <a href="?<?= e(http_build_query(array_merge($parametrosPaginacion, ['pagina' => $numeroPagina]))) ?>"><?= $numeroPagina ?></a>
+                            <?php endif; ?>
+                        <?php endfor; ?>
+
+                        <?php if ($paginaActual < $totalPaginas): ?>
+                            <a href="?<?= e(http_build_query(array_merge($parametrosPaginacion, ['pagina' => $paginaActual + 1]))) ?>">Siguiente</a>
+                        <?php else: ?>
+                            <span class="is-disabled" aria-disabled="true">Siguiente</span>
+                        <?php endif; ?>
+                    </nav>
                 <?php endif; ?>
             </section>
         </div>
