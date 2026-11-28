@@ -44,7 +44,7 @@ $error = isset($_GET['error']) && $_GET['error'] === '1'
             </form>
 
             <p class="auth-card__foot">
-                ¿No tienes cuenta? <a href="register.php">Regístrate aquí</a>
+                Solicita al administrador que cree tu cuenta.
             </p>
         </section>
 
