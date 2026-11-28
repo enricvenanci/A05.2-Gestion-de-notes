@@ -1,29 +1,19 @@
 <?php
-$servername = getenv('DB_HOST');
-$dbname = getenv('DB_NAME');
-$dbusername = getenv('DB_USER');
-$dbpassword = getenv('DB_PASSWORD');
+// CONEXIÓN A LA BASE DE DATOS
+// La incluyen con require_once las vistas y los procesos que usan la BD.
 
-if (
-    !is_string($servername) || $servername === ''
-    || !is_string($dbname) || $dbname === ''
-    || !is_string($dbusername) || $dbusername === ''
-    || !is_string($dbpassword) || $dbpassword === ''
-) {
-    error_log('Database connection failed: required environment variables are missing.');
-    http_response_code(500);
-    exit('No se pudo conectar con la base de datos.');
-}
+$servidor = 'localhost';
+$nombre_bd = 'gestio_notes';
+$usuario_bd = 'root';
+$contrasena_bd = '';
 
+// Conectamos con utf8mb4 (tildes y eñes) y hacemos que los errores de SQL salten como excepción
 try {
-    $conn = new PDO(
-        "mysql:host=$servername;dbname=$dbname;charset=utf8mb4",
-        $dbusername,
-        $dbpassword
-    );
+    $conn = new PDO("mysql:host=$servidor;dbname=$nombre_bd;charset=utf8mb4", $usuario_bd, $contrasena_bd);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $exception) {
-    error_log('Database connection failed: ' . $exception->getMessage());
-    http_response_code(500);
-    exit('No se pudo conectar con la base de datos.');
+    $conexion = $conn;
+} catch (PDOException $e) {
+    echo 'Error de conexión: ' . $e->getMessage();
+    die();
 }
+?>
