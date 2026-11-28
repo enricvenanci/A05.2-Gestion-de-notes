@@ -6,6 +6,10 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role
     exit;
 }
 
+if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 
 $mensajesError = [
     '1' => 'La solicitud no es válida.',
@@ -164,6 +168,7 @@ function e(?string $valor): string
                             <p class="empty">No hay alumnos matriculados en esta asignatura y promoción.</p>
                         <?php else: ?>
                             <form method="post" action="../acciones/guardar_notas.php">
+                                <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                 <input type="hidden" name="asignatura_id" value="<?= (int) $asignaturaSeleccionada ?>">
                                 <div class="table-wrap">
                                     <table class="table">
