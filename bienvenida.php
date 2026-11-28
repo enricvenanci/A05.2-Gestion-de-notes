@@ -88,6 +88,12 @@ function e(?string $valor): string
             <?php if ($userRole === 'admin'): ?>
                 <p class="page-action">
                     <a class="btn-primary" href="usuarios.php">Gestión de usuarios</a>
+                    <a class="btn-primary" href="pages/alumnos.php">Gestión de alumnos</a>
+                </p>
+            <?php endif; ?>
+            <?php if ($userRole !== 'alumno'): ?>
+                <p class="page-action">
+                    <a class="btn-primary" href="pages/analisis.php">Análisis de resultados</a>
                 </p>
             <?php endif; ?>
 
