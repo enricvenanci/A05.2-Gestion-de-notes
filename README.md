@@ -4,7 +4,10 @@
 
 La sección `usuarios.php` y sus operaciones están reservadas a cuentas con el
 rol `admin` (etiquetado como «Administrador» en la interfaz). El registro público
-está deshabilitado; las cuentas se crean desde esta sección.
+está deshabilitado; las cuentas se crean desde `crear_usuario.php` y se
+gestionan desde el listado de `usuarios.php`. Las contraseñas se guardan usando
+un hash y las operaciones se procesan con validación y protección CSRF. El
+listado permite filtrar usuarios por nombre, apellidos o correo, y por rol.
 
 ## Listado de alumnos
 
