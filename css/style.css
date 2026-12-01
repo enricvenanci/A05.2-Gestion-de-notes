@@ -533,7 +533,9 @@ p {
 }
 
 .table-wrap {
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .table {
@@ -578,6 +580,7 @@ p {
 .table-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -744,7 +747,7 @@ p {
 
    /* RESPONSIVE */
 @media (max-width: 900px) {
-    /* Panel: la barra lateral pasa a franja superior */
+    /* En tabletas, la barra lateral pasa a una franja superior. */
     .app {
         grid-template-columns: 1fr;
     }
@@ -789,7 +792,7 @@ p {
 }
 
 @media (max-width: 800px) {
-    /* Login / registro en una sola columna */
+    /* Login y registro se apilan para aprovechar el ancho disponible. */
     .auth-page {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -798,6 +801,144 @@ p {
 }
 
 @media (max-width: 560px) {
+    /* Reduce los márgenes y permite que la cabecera se adapte al ancho móvil. */
+    .main {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .topbar {
+        height: auto;
+        min-height: 56px;
+        gap: 8px;
+        padding: 8px 0;
+    }
+
+    .topbar > * {
+        min-width: 0;
+    }
+
+    .topbar a {
+        overflow-wrap: anywhere;
+    }
+
+    .topbar .user-pill {
+        max-width: 62%;
+        overflow-wrap: anywhere;
+    }
+
+    .page-header {
+        gap: 10px;
+        margin: 22px 0 18px;
+    }
+
+    .page-icon {
+        width: 28px;
+    }
+
+    .page-title {
+        font-size: clamp(22px, 7vw, 26px);
+        overflow-wrap: anywhere;
+    }
+
+    .page-subtitle {
+        overflow-wrap: anywhere;
+    }
+
+    .page-action {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .page-action .btn-primary {
+        flex: 1 1 190px;
+        max-width: 100%;
+    }
+
+    /* Evita que el contenido de las tarjetas se comprima en pantallas estrechas. */
+    .card {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .card__head {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+
+    /* Convierte cada fila de tabla en una ficha con la etiqueta de cada columna. */
+    .table-wrap {
+        overflow: visible;
+    }
+
+    .table {
+        display: block;
+        min-width: 0;
+    }
+
+    .table thead {
+        display: none;
+    }
+
+    .table tbody {
+        display: grid;
+        gap: 10px;
+    }
+
+    .table tbody tr {
+        display: block;
+        padding: 2px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface-warm);
+    }
+
+    .table tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--border);
+        background: transparent !important;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .table tbody td::before {
+        flex: 0 0 38%;
+        color: var(--text);
+        content: attr(data-label);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        overflow-wrap: anywhere;
+        text-align: left;
+        text-transform: uppercase;
+    }
+
+    .table tbody td:last-child {
+        border-bottom: 0;
+    }
+
+    .table tbody td .grade-input {
+        width: auto;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .table-actions {
+        max-width: 62%;
+        justify-content: flex-end;
+    }
+
+    /* Ajusta listas, filtros y botones para que ocupen el ancho disponible. */
+    .subject-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     #filtros-alumnos,
     #filtros-usuarios {
         flex-direction: column;
@@ -835,7 +976,23 @@ p {
         width: 100%;
     }
 
+    /* Reduce el espacio de la pantalla de acceso en móviles. */
     .auth-card {
         padding: 20px 18px 16px;
+    }
+
+    .auth-page {
+        align-content: center;
+        gap: 24px;
+        padding: 28px 16px;
+    }
+
+    .auth-brand__logo {
+        width: 76px;
+        margin-bottom: 14px;
+    }
+
+    .auth-brand__title {
+        font-size: 17px;
     }
 }

@@ -110,10 +110,10 @@ function eAlumno(?string $valor): string
                             <tbody>
                                 <?php foreach ($alumnos as $alumno): ?>
                                     <tr>
-                                        <td class="cell-name"><?= eAlumno($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                        <td><?= eAlumno($alumno['email']) ?></td>
-                                        <td><?= eAlumno($alumno['asignaturas'] ?: 'Sin matrículas') ?></td>
-                                        <td>
+                                        <td class="cell-name" data-label="Alumno"><?= eAlumno($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
+                                        <td data-label="Email"><?= eAlumno($alumno['email']) ?></td>
+                                        <td data-label="Asignaturas"><?= eAlumno($alumno['asignaturas'] ?: 'Sin matrículas') ?></td>
+                                        <td data-label="Acciones">
                                             <div class="table-actions">
                                                 <a class="btn-outline" href="alumno_form.php?id=<?= (int) $alumno['id'] ?>">Modificar</a>
                                                 <form method="post" action="../proc/proc_alumnos.php">
