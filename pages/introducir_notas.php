@@ -182,9 +182,9 @@ function e(?string $valor): string
                                         <tbody>
                                             <?php foreach ($alumnos as $alumno): ?>
                                                 <tr>
-                                                    <td class="cell-name"><?= e($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                                    <td><?= e($alumno['email']) ?></td>
-                                                    <td>
+                                                    <td class="cell-name" data-label="Alumno"><?= e($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
+                                                    <td data-label="Email"><?= e($alumno['email']) ?></td>
+                                                    <td data-label="Nota (0-10)">
                                                         <input class="input grade-input" type="number"
                                                                name="notas[<?= (int) $alumno['alumno_id'] ?>]"
                                                                min="0" max="10" step="0.01"

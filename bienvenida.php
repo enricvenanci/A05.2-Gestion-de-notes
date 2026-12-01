@@ -173,12 +173,12 @@ function e(?string $valor): string
                             <tbody>
                             <?php foreach ($alumnos as $alumno): ?>
                                 <tr>
-                                    <td class="cell-name"><?= e($alumno['apellidos']) ?>, <?= e($alumno['nombre']) ?></td>
-                                    <td><?= e($alumno['email']) ?></td>
-                                    <td><?= e($alumno['ciclo']) ?: '—' ?></td>
-                                    <td><?= e($alumno['curso']) ?: '—' ?></td>
-                                    <td><?= e($alumno['promocion']) ?: '—' ?></td>
-                                    <td>
+                                    <td class="cell-name" data-label="Alumno"><?= e($alumno['apellidos']) ?>, <?= e($alumno['nombre']) ?></td>
+                                    <td data-label="Email"><?= e($alumno['email']) ?></td>
+                                    <td data-label="Ciclo"><?= e($alumno['ciclo']) ?: '—' ?></td>
+                                    <td data-label="Curso"><?= e($alumno['curso']) ?: '—' ?></td>
+                                    <td data-label="Promoción"><?= e($alumno['promocion']) ?: '—' ?></td>
+                                    <td data-label="Acciones">
                                         <div class="table-actions">
                                             <a class="btn-outline" href="notas.php?idAlumno=<?= (int) $alumno['id'] ?>">Ver notas</a>
                                         </div>

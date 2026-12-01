@@ -173,10 +173,10 @@ function eUsuario(?string $valor): string
                                 <?php foreach ($usuarios as $usuario): ?>
                                     <?php $usuarioId = (int) $usuario['id']; ?>
                                     <tr>
-                                        <td class="cell-name"><?= eUsuario($usuario['apellidos'] . ', ' . $usuario['nombre']) ?></td>
-                                        <td><?= eUsuario($usuario['email']) ?></td>
-                                        <td><?= eUsuario($roles[$usuario['rol']] ?? $usuario['rol']) ?></td>
-                                        <td>
+                                        <td class="cell-name" data-label="Usuario"><?= eUsuario($usuario['apellidos'] . ', ' . $usuario['nombre']) ?></td>
+                                        <td data-label="Email"><?= eUsuario($usuario['email']) ?></td>
+                                        <td data-label="Rol"><?= eUsuario($roles[$usuario['rol']] ?? $usuario['rol']) ?></td>
+                                        <td data-label="Acciones">
                                             <div class="table-actions">
                                                 <a class="btn-outline" href="crear_usuario.php?id=<?= $usuarioId ?>">Modificar</a>
                                                 <?php if ($usuarioId !== (int) $_SESSION['user_id']): ?>
