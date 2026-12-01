@@ -132,16 +132,16 @@ $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
                             <tbody>
                                 <?php foreach ($matriculas as $matricula): ?>
                                     <tr>
-                                        <td><?= e($matricula['promocion']) ?></td>
-                                        <td><?= e($matricula['ciclo']) ?></td>
-                                        <td><?= e($matricula['curso']) ?></td>
-                                        <td class="cell-name"><?= e($matricula['asignatura']) ?></td>
-                                        <td><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
+                                        <td data-label="Promoción"><?= e($matricula['promocion']) ?></td>
+                                        <td data-label="Ciclo"><?= e($matricula['ciclo']) ?></td>
+                                        <td data-label="Curso"><?= e($matricula['curso']) ?></td>
+                                        <td class="cell-name" data-label="Asignatura"><?= e($matricula['asignatura']) ?></td>
+                                        <td data-label="Nota"><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <tr>
-                                    <td class="cell-name" colspan="4">Media (<?= $evaluadas ?> calificaciones)</td>
-                                    <td class="cell-name"><?= $media ?></td>
+                                    <td class="cell-name" colspan="4" data-label="Resumen">Media (<?= $evaluadas ?> calificaciones)</td>
+                                    <td class="cell-name" data-label="Media"><?= $media ?></td>
                                 </tr>
                             </tbody>
                         </table>

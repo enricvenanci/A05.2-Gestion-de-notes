@@ -126,10 +126,10 @@ function notaFormateada($nota): string
                             <tbody>
                                 <?php foreach ($medias as $materia): ?>
                                     <tr>
-                                        <td><?= eAnalisis($materia['ciclo']) ?></td>
-                                        <td><?= eAnalisis($materia['curso']) ?></td>
-                                        <td class="cell-name"><?= eAnalisis($materia['nombre']) ?></td>
-                                        <td><?= notaFormateada($materia['media']) ?></td>
+                                        <td data-label="Ciclo"><?= eAnalisis($materia['ciclo']) ?></td>
+                                        <td data-label="Curso"><?= eAnalisis($materia['curso']) ?></td>
+                                        <td class="cell-name" data-label="Materia"><?= eAnalisis($materia['nombre']) ?></td>
+                                        <td data-label="Media"><?= notaFormateada($materia['media']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -155,9 +155,9 @@ function notaFormateada($nota): string
                             <tbody>
                                 <?php foreach ($mejores as $mejor): ?>
                                     <tr>
-                                        <td class="cell-name"><?= eAnalisis($mejor['asignatura']) ?></td>
-                                        <td><?= eAnalisis($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
-                                        <td><?= notaFormateada($mejor['nota']) ?></td>
+                                        <td class="cell-name" data-label="Materia"><?= eAnalisis($mejor['asignatura']) ?></td>
+                                        <td data-label="Alumno"><?= eAnalisis($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
+                                        <td data-label="Nota"><?= notaFormateada($mejor['nota']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
