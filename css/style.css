@@ -450,7 +450,8 @@ p {
 }
 
 /* Panel de filtros */
-#filtros-alumnos {
+#filtros-alumnos,
+#filtros-usuarios {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -465,7 +466,8 @@ p {
 #filtro-curso,
 #filtro-ciclo,
 #filtro-promocion,
-#filtro-por-pagina {
+#filtro-por-pagina,
+#filtro-rol {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -475,7 +477,8 @@ p {
     flex: 1 1 220px;
 }
 
-#filtros-alumnos .filters__label {
+#filtros-alumnos .filters__label,
+#filtros-usuarios .filters__label {
     color: var(--text);
     font-size: 11px;
 }
@@ -483,12 +486,15 @@ p {
 #curso,
 #ciclo,
 #promocion,
-#por_pagina {
+#por_pagina,
+#rol {
     min-width: 170px;
 }
 
 #filtros-alumnos .input,
-#filtros-alumnos .select {
+#filtros-alumnos .select,
+#filtros-usuarios .input,
+#filtros-usuarios .select {
     background-color: var(--surface);
 }
 
@@ -792,14 +798,16 @@ p {
 }
 
 @media (max-width: 560px) {
-    #filtros-alumnos {
+    #filtros-alumnos,
+    #filtros-usuarios {
         flex-direction: column;
         align-items: stretch;
     }
 
     #curso,
     #ciclo,
-    #promocion {
+    #promocion,
+    #rol {
         min-width: 0;
     }
 
@@ -812,6 +820,8 @@ p {
         flex-direction: column;
         align-items: stretch;
     }
+
+
 
     .grade-controls .filters__field {
         flex-basis: auto;

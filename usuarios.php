@@ -33,13 +33,43 @@ $mensajes = [
 ];
 $estado = isset($_GET['estado']) && is_string($_GET['estado']) ? $_GET['estado'] : '';
 $mensaje = $mensajes[$estado] ?? '';
+$filterError = '';
+$nombreBuscado = isset($_GET['usuario']) && is_string($_GET['usuario'])
+    ? trim($_GET['usuario'])
+    : '';
+$nombreBuscado = mb_substr($nombreBuscado, 0, 100);
+$rolSeleccionado = 'todos';
+
+if (isset($_GET['rol'])) {
+    if (
+        is_string($_GET['rol'])
+        && ($_GET['rol'] === 'todos' || array_key_exists($_GET['rol'], $roles))
+    ) {
+        $rolSeleccionado = $_GET['rol'];
+    } else {
+        $filterError = 'El filtro de rol no es válido.';
+    }
+}
+
+$condiciones = [];
+$parametros = [];
+if ($nombreBuscado !== '') {
+    $condiciones[] = "CONCAT_WS(' ', nombre, apellidos, email) LIKE :usuario";
+    $parametros['usuario'] = '%' . $nombreBuscado . '%';
+}
+if ($rolSeleccionado !== 'todos') {
+    $condiciones[] = 'rol = :rol';
+    $parametros['rol'] = $rolSeleccionado;
+}
 
 try {
-    $usuariosStmt = $conn->query(
-        'SELECT id, nombre, apellidos, email, rol
-         FROM usuaris
-         ORDER BY apellidos, nombre, id'
-    );
+    $sqlUsuarios = 'SELECT id, nombre, apellidos, email, rol FROM usuaris';
+    if ($condiciones) {
+        $sqlUsuarios .= ' WHERE ' . implode(' AND ', $condiciones);
+    }
+    $sqlUsuarios .= ' ORDER BY apellidos, nombre, id';
+    $usuariosStmt = $conn->prepare($sqlUsuarios);
+    $usuariosStmt->execute($parametros);
     $usuarios = $usuariosStmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $exception) {
     error_log('usuarios.php: ' . $exception->getMessage());
@@ -72,119 +102,99 @@ function eUsuario(?string $valor): string
 
         <div class="main">
             <header class="topbar">
-                <a href="bienvenida.php">Volver al listado de alumnos</a>
-                <span class="user-pill">
-                    <?= eUsuario($_SESSION['user_name'] ?? '') ?>
-                    <span class="user-role-tag">Administrador</span>
-                </span>
+                <a href="bienvenida.php">&larr; Volver al listado</a>
+                <span class="user-pill"><?= eUsuario($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
             <div class="page-header">
                 <div class="page-icon" aria-hidden="true">&#9670;</div>
                 <div>
                     <h1 class="page-title">Gestión de usuarios</h1>
-                    <p class="page-subtitle">Crea, modifica y elimina cuentas y permisos.</p>
+                    <p class="page-subtitle">Consulta y gestiona las cuentas y sus permisos.</p>
                 </div>
             </div>
 
             <?php if ($mensaje !== ''): ?>
-                <div class="msg <?= in_array($estado, ['creado', 'actualizado', 'eliminado'], true) ? 'ok' : 'error' ?>" role="<?= in_array($estado, ['creado', 'actualizado', 'eliminado'], true) ? 'status' : 'alert' ?>">
+                <?php $esExito = in_array($estado, ['creado', 'actualizado', 'eliminado'], true); ?>
+                <div class="msg <?= $esExito ? 'ok' : 'error' ?>" role="<?= $esExito ? 'status' : 'alert' ?>">
                     <?= eUsuario($mensaje) ?>
                 </div>
             <?php endif; ?>
 
-            <section class="card user-create-card">
-                <div class="card__head">
-                    <span>Crear usuario</span>
-                </div>
-                <form class="user-create-form" method="post" action="proc/proc_usuarios.php">
-                    <input type="hidden" name="csrf_token" value="<?= eUsuario($_SESSION['csrf_token']) ?>">
-                    <div class="user-form-grid">
-                        <div class="field">
-                            <label for="nuevo-nombre">Nombre</label>
-                            <input class="input" type="text" id="nuevo-nombre" name="nombre" maxlength="50" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-apellidos">Apellidos</label>
-                            <input class="input" type="text" id="nuevo-apellidos" name="apellidos" maxlength="100" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-email">Correo electrónico</label>
-                            <input class="input" type="email" id="nuevo-email" name="email" maxlength="100" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-password">Contraseña inicial</label>
-                            <input class="input" type="password" id="nuevo-password" name="password" minlength="8" autocomplete="new-password" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-rol">Rol</label>
-                            <select class="select" id="nuevo-rol" name="rol" required>
-                                <option value="" selected disabled>Selecciona un rol</option>
-                                <?php foreach ($roles as $valorRol => $etiquetaRol): ?>
-                                    <option value="<?= eUsuario($valorRol) ?>"><?= eUsuario($etiquetaRol) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="user-form-actions">
-                        <button class="btn-primary" type="submit" name="accion" value="crear">Crear usuario</button>
-                    </div>
-                </form>
-            </section>
+            <p class="page-action">
+                <a class="btn-primary" href="crear_usuario.php">Crear usuario</a>
+            </p>
 
-            <section class="card user-list-card">
+            <?php if ($filterError !== ''): ?>
+                <div class="msg error" role="alert"><?= eUsuario($filterError) ?></div>
+            <?php endif; ?>
+
+            <form class="filters" id="filtros-usuarios" method="get" action="usuarios.php">
+                <div class="filters__field filters__field--grow" id="filtro-nombre">
+                    <label class="filters__label" for="nombre">Buscar usuario</label>
+                    <input class="input" type="search" id="nombre" name="usuario" maxlength="100" placeholder="Nombre, apellidos o correo..." value="<?= eUsuario($nombreBuscado) ?>">
+                </div>
+                <div class="filters__field" id="filtro-rol">
+                    <label class="filters__label" for="rol">Rol</label>
+                    <select class="select" id="rol" name="rol">
+                        <option value="todos" <?= $rolSeleccionado === 'todos' ? 'selected' : '' ?>>Todos los roles</option>
+                        <?php foreach ($roles as $valorRol => $etiquetaRol): ?>
+                            <option value="<?= eUsuario($valorRol) ?>" <?= $rolSeleccionado === $valorRol ? 'selected' : '' ?>>
+                                <?= eUsuario($etiquetaRol) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button class="btn-primary" id="btn-filtrar" type="submit">Filtrar</button>
+                <?php if ($nombreBuscado !== '' || $rolSeleccionado !== 'todos'): ?>
+                    <a class="btn-outline" href="usuarios.php">Limpiar</a>
+                <?php endif; ?>
+            </form>
+
+            <section class="card">
                 <div class="card__head">
                     <span>Usuarios registrados</span>
                     <span><?= count($usuarios) ?> usuario(s)</span>
                 </div>
-
                 <?php if (!$usuarios): ?>
                     <p class="empty">Todavía no hay usuarios registrados.</p>
                 <?php else: ?>
-                    <div class="user-list">
-                        <?php foreach ($usuarios as $usuario): ?>
-                            <?php $usuarioId = (int) $usuario['id']; ?>
-                            <form class="user-record" method="post" action="proc/proc_usuarios.php">
-                                <input type="hidden" name="csrf_token" value="<?= eUsuario($_SESSION['csrf_token']) ?>">
-                                <input type="hidden" name="id" value="<?= $usuarioId ?>">
-                                <div class="user-form-grid">
-                                    <div class="field">
-                                        <label for="nombre-<?= $usuarioId ?>">Nombre</label>
-                                        <input class="input" type="text" id="nombre-<?= $usuarioId ?>" name="nombre" maxlength="50" value="<?= eUsuario($usuario['nombre']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="apellidos-<?= $usuarioId ?>">Apellidos</label>
-                                        <input class="input" type="text" id="apellidos-<?= $usuarioId ?>" name="apellidos" maxlength="100" value="<?= eUsuario($usuario['apellidos']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="email-<?= $usuarioId ?>">Correo electrónico</label>
-                                        <input class="input" type="email" id="email-<?= $usuarioId ?>" name="email" maxlength="100" value="<?= eUsuario($usuario['email']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="password-<?= $usuarioId ?>">Nueva contraseña (opcional)</label>
-                                        <input class="input" type="password" id="password-<?= $usuarioId ?>" name="password" minlength="8" autocomplete="new-password" placeholder="Dejar vacío para conservarla">
-                                    </div>
-                                    <div class="field">
-                                        <label for="rol-<?= $usuarioId ?>">Rol</label>
-                                        <select class="select" id="rol-<?= $usuarioId ?>" name="rol" required>
-                                            <?php foreach ($roles as $valorRol => $etiquetaRol): ?>
-                                                <option value="<?= eUsuario($valorRol) ?>" <?= $usuario['rol'] === $valorRol ? 'selected' : '' ?>>
-                                                    <?= eUsuario($etiquetaRol) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="user-form-actions">
-                                    <button class="btn-primary" type="submit" name="accion" value="actualizar">Guardar cambios</button>
-                                    <?php if ($usuarioId !== (int) $_SESSION['user_id']): ?>
-                                        <button class="btn-danger" type="submit" name="accion" value="eliminar" formnovalidate onclick="return confirm('¿Seguro que quieres eliminar esta cuenta?')">Eliminar</button>
-                                    <?php else: ?>
-                                        <span class="user-self-note">No puedes eliminar tu propia cuenta.</span>
-                                    <?php endif; ?>
-                                </div>
-                            </form>
-                        <?php endforeach; ?>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Email</th>
+                                    <th>Rol</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($usuarios as $usuario): ?>
+                                    <?php $usuarioId = (int) $usuario['id']; ?>
+                                    <tr>
+                                        <td class="cell-name"><?= eUsuario($usuario['apellidos'] . ', ' . $usuario['nombre']) ?></td>
+                                        <td><?= eUsuario($usuario['email']) ?></td>
+                                        <td><?= eUsuario($roles[$usuario['rol']] ?? $usuario['rol']) ?></td>
+                                        <td>
+                                            <div class="table-actions">
+                                                <a class="btn-outline" href="crear_usuario.php?id=<?= $usuarioId ?>">Modificar</a>
+                                                <?php if ($usuarioId !== (int) $_SESSION['user_id']): ?>
+                                                    <form method="post" action="proc/proc_usuarios.php">
+                                                        <input type="hidden" name="csrf_token" value="<?= eUsuario($_SESSION['csrf_token']) ?>">
+                                                        <input type="hidden" name="accion" value="eliminar">
+                                                        <input type="hidden" name="id" value="<?= $usuarioId ?>">
+                                                        <button class="btn-danger" type="submit" onclick="return confirm('¿Seguro que quieres eliminar esta cuenta?')">Eliminar</button>
+                                                    </form>
+                                                <?php else: ?>
+                                                    <span class="user-self-note">No puedes eliminar tu propia cuenta.</span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
                     </div>
                 <?php endif; ?>
             </section>
