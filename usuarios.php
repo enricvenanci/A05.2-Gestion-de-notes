@@ -1,16 +1,13 @@
 <?php
+include 'includes/funciones.php';
+
 session_start();
 
-if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    http_response_code(403);
-    exit('Acceso denegado.');
+if (empty($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'admin') {
+    exit('Solo los administradores pueden gestionar usuarios.');
 }
 
-require_once __DIR__ . '/sql/conexion/conexion.php';
-
-if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
+include 'sql/conexion/conexion.php';
 
 $roles = [
     'alumno' => 'Alumno',
@@ -19,176 +16,106 @@ $roles = [
     'secretaria' => 'Secretaría',
     'admin' => 'Administrador',
 ];
-$mensajes = [
-    'creado' => 'Usuario creado correctamente.',
-    'actualizado' => 'Usuario actualizado correctamente.',
-    'eliminado' => 'Usuario eliminado correctamente.',
-    'datos_invalidos' => 'Revisa los datos introducidos.',
-    'email_duplicado' => 'Ya existe un usuario con ese correo electrónico.',
-    'no_encontrado' => 'El usuario seleccionado no existe.',
-    'no_eliminar_propio' => 'No puedes eliminar tu propia cuenta.',
-    'no_cambiar_rol_propio' => 'No puedes quitarte el rol de administrador.',
-    'usuario_asignado' => 'No se puede eliminar: el usuario tiene matrículas o asignaturas asociadas.',
-    'error' => 'No se pudo completar la operación. Inténtalo de nuevo.',
-];
-$estado = isset($_GET['estado']) && is_string($_GET['estado']) ? $_GET['estado'] : '';
-$mensaje = $mensajes[$estado] ?? '';
+$aviso = $_SESSION['aviso_usuarios'] ?? null;
+unset($_SESSION['aviso_usuarios']);
+$usuarioSeleccionado = filter_input(INPUT_GET, 'usuario', FILTER_VALIDATE_INT);
 
 try {
-    $usuariosStmt = $conn->query(
-        'SELECT id, nombre, apellidos, email, rol
-         FROM usuaris
-         ORDER BY apellidos, nombre, id'
-    );
-    $usuarios = $usuariosStmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $exception) {
-    error_log('usuarios.php: ' . $exception->getMessage());
-    http_response_code(500);
+    $usuarios = $conn->query('SELECT id, nombre, apellidos, email, rol FROM usuaris ORDER BY apellidos, nombre, id')->fetchAll();
+} catch (PDOException $error) {
+    error_log($error->getMessage());
     exit('No se pudo consultar la lista de usuarios.');
 }
 
-function eUsuario(?string $valor): string
-{
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
-}
+$tituloPagina = 'Gestión de usuarios';
+include 'includes/cabecera.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de usuarios</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
     <div class="app">
-        <aside class="sidebar">
-            <div class="sidebar__brand">
-                <img class="sidebar__logo" src="img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
-                <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
-            </div>
-            <a class="sidebar__logout" href="logout.php">Cerrar sesión</a>
-        </aside>
+        <?php include 'includes/barra.php'; ?>
 
-        <div class="main">
+        <main class="main">
             <header class="topbar">
-                <a href="bienvenida.php">Volver al listado de alumnos</a>
+                <a class="topbar-link" href="bienvenida.php">Volver al listado de alumnos</a>
                 <span class="user-pill">
-                    <?= eUsuario($_SESSION['user_name'] ?? '') ?>
+                    <?= escapar($_SESSION['user_name'] ?? '') ?>
                     <span class="user-role-tag">Administrador</span>
                 </span>
             </header>
 
-            <div class="page-header">
-                <div class="page-icon" aria-hidden="true">&#9670;</div>
-                <div>
-                    <h1 class="page-title">Gestión de usuarios</h1>
-                    <p class="page-subtitle">Crea, modifica y elimina cuentas y permisos.</p>
-                </div>
+            <h1 class="page-header page-title">Gestión de usuarios</h1>
+
+            <?php if ($aviso) { ?>
+                <p class="msg <?= $aviso['correcto'] ? 'ok' : 'error' ?>" role="<?= $aviso['correcto'] ? 'status' : 'alert' ?>">
+                    <?= escapar($aviso['mensaje']) ?>
+                </p>
+            <?php } ?>
+
+            <div class="user-management">
+                <?php foreach (['crear' => 'Crear usuario', 'actualizar' => 'Modificar usuario'] as $accion => $titulo) { ?>
+                    <?php $editar = $accion === 'actualizar'; ?>
+                    <form class="card" method="post" action="proc/proc_usuarios.php"
+                          aria-labelledby="<?= $accion ?>-usuario-titulo"
+                          <?php if ($editar) { ?>id="form-editar-usuario" data-usuario-actual="<?= (int) $_SESSION['user_id'] ?>"<?php } ?>>
+                        <div class="card__head">
+                            <h2 class="user-card-title" id="<?= $accion ?>-usuario-titulo"><?= $titulo ?></h2>
+                            <?php if ($editar) { ?>
+                                <select class="select" name="id" aria-label="Usuario para modificar" onchange="cargarUsuarioSeleccionado()" required>
+                                    <option value=""><?= $usuarios ? 'Selecciona un usuario' : 'Sin usuarios registrados' ?></option>
+                                    <?php foreach ($usuarios as $usuario) { ?>
+                                        <option
+                                            value="<?= (int) $usuario['id'] ?>"
+                                            data-nombre="<?= escapar($usuario['nombre']) ?>"
+                                            data-apellidos="<?= escapar($usuario['apellidos']) ?>"
+                                            data-email="<?= escapar($usuario['email']) ?>"
+                                            data-rol="<?= escapar($usuario['rol']) ?>"
+                                            <?= (int) $usuario['id'] === $usuarioSeleccionado ? 'selected' : '' ?>
+                                        ><?= escapar($usuario['nombre'] . ' ' . $usuario['apellidos'] . ' (' . $usuario['email'] . ')') ?></option>
+                                    <?php } ?>
+                                </select>
+                            <?php } ?>
+                        </div>
+                        <fieldset class="user-fields" <?= $editar ? 'disabled' : '' ?>>
+                            <div class="user-form-grid">
+                                <div class="field">
+                                    <label class="field-label" for="<?= $accion ?>-nombre">Nombre</label>
+                                    <input class="input" type="text" id="<?= $accion ?>-nombre" name="nombre" maxlength="50" required>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="<?= $accion ?>-apellidos">Apellidos</label>
+                                    <input class="input" type="text" id="<?= $accion ?>-apellidos" name="apellidos" maxlength="100" required>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="<?= $accion ?>-email">Correo electrónico</label>
+                                    <input class="input" type="email" id="<?= $accion ?>-email" name="email" maxlength="100" required>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="<?= $accion ?>-password"><?= $editar ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' ?></label>
+                                    <input class="input" type="password" id="<?= $accion ?>-password" name="password" minlength="8" autocomplete="new-password" <?= $editar ? '' : 'required' ?>>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="<?= $accion ?>-rol">Rol</label>
+                                    <select class="select" id="<?= $accion ?>-rol" name="rol" required>
+                                        <option value="" selected disabled>Selecciona un rol</option>
+                                        <?php foreach ($roles as $valorRol => $etiquetaRol) { ?>
+                                            <option value="<?= $valorRol ?>"><?= $etiquetaRol ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="user-form-actions">
+                                <button class="btn-primary" type="submit" name="accion" value="<?= $accion ?>">
+                                    <?= $editar ? 'Guardar cambios' : $titulo ?>
+                                </button>
+                                <?php if ($editar) { ?>
+                                    <button class="btn-danger oculto" type="submit" name="accion" value="eliminar" formnovalidate onclick="return confirm('¿Seguro que quieres eliminar esta cuenta?')">Eliminar</button>
+                                <?php } ?>
+                            </div>
+                        </fieldset>
+                    </form>
+                <?php } ?>
             </div>
-
-            <?php if ($mensaje !== ''): ?>
-                <div class="msg <?= in_array($estado, ['creado', 'actualizado', 'eliminado'], true) ? 'ok' : 'error' ?>" role="<?= in_array($estado, ['creado', 'actualizado', 'eliminado'], true) ? 'status' : 'alert' ?>">
-                    <?= eUsuario($mensaje) ?>
-                </div>
-            <?php endif; ?>
-
-            <section class="card user-create-card">
-                <div class="card__head">
-                    <span>Crear usuario</span>
-                </div>
-                <form class="user-create-form" method="post" action="proc/proc_usuarios.php">
-                    <input type="hidden" name="csrf_token" value="<?= eUsuario($_SESSION['csrf_token']) ?>">
-                    <div class="user-form-grid">
-                        <div class="field">
-                            <label for="nuevo-nombre">Nombre</label>
-                            <input class="input" type="text" id="nuevo-nombre" name="nombre" maxlength="50" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-apellidos">Apellidos</label>
-                            <input class="input" type="text" id="nuevo-apellidos" name="apellidos" maxlength="100" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-email">Correo electrónico</label>
-                            <input class="input" type="email" id="nuevo-email" name="email" maxlength="100" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-password">Contraseña inicial</label>
-                            <input class="input" type="password" id="nuevo-password" name="password" minlength="8" autocomplete="new-password" required>
-                        </div>
-                        <div class="field">
-                            <label for="nuevo-rol">Rol</label>
-                            <select class="select" id="nuevo-rol" name="rol" required>
-                                <option value="" selected disabled>Selecciona un rol</option>
-                                <?php foreach ($roles as $valorRol => $etiquetaRol): ?>
-                                    <option value="<?= eUsuario($valorRol) ?>"><?= eUsuario($etiquetaRol) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="user-form-actions">
-                        <button class="btn-primary" type="submit" name="accion" value="crear">Crear usuario</button>
-                    </div>
-                </form>
-            </section>
-
-            <section class="card user-list-card">
-                <div class="card__head">
-                    <span>Usuarios registrados</span>
-                    <span><?= count($usuarios) ?> usuario(s)</span>
-                </div>
-
-                <?php if (!$usuarios): ?>
-                    <p class="empty">Todavía no hay usuarios registrados.</p>
-                <?php else: ?>
-                    <div class="user-list">
-                        <?php foreach ($usuarios as $usuario): ?>
-                            <?php $usuarioId = (int) $usuario['id']; ?>
-                            <form class="user-record" method="post" action="proc/proc_usuarios.php">
-                                <input type="hidden" name="csrf_token" value="<?= eUsuario($_SESSION['csrf_token']) ?>">
-                                <input type="hidden" name="id" value="<?= $usuarioId ?>">
-                                <div class="user-form-grid">
-                                    <div class="field">
-                                        <label for="nombre-<?= $usuarioId ?>">Nombre</label>
-                                        <input class="input" type="text" id="nombre-<?= $usuarioId ?>" name="nombre" maxlength="50" value="<?= eUsuario($usuario['nombre']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="apellidos-<?= $usuarioId ?>">Apellidos</label>
-                                        <input class="input" type="text" id="apellidos-<?= $usuarioId ?>" name="apellidos" maxlength="100" value="<?= eUsuario($usuario['apellidos']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="email-<?= $usuarioId ?>">Correo electrónico</label>
-                                        <input class="input" type="email" id="email-<?= $usuarioId ?>" name="email" maxlength="100" value="<?= eUsuario($usuario['email']) ?>" required>
-                                    </div>
-                                    <div class="field">
-                                        <label for="password-<?= $usuarioId ?>">Nueva contraseña (opcional)</label>
-                                        <input class="input" type="password" id="password-<?= $usuarioId ?>" name="password" minlength="8" autocomplete="new-password" placeholder="Dejar vacío para conservarla">
-                                    </div>
-                                    <div class="field">
-                                        <label for="rol-<?= $usuarioId ?>">Rol</label>
-                                        <select class="select" id="rol-<?= $usuarioId ?>" name="rol" required>
-                                            <?php foreach ($roles as $valorRol => $etiquetaRol): ?>
-                                                <option value="<?= eUsuario($valorRol) ?>" <?= $usuario['rol'] === $valorRol ? 'selected' : '' ?>>
-                                                    <?= eUsuario($etiquetaRol) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="user-form-actions">
-                                    <button class="btn-primary" type="submit" name="accion" value="actualizar">Guardar cambios</button>
-                                    <?php if ($usuarioId !== (int) $_SESSION['user_id']): ?>
-                                        <button class="btn-danger" type="submit" name="accion" value="eliminar" formnovalidate onclick="return confirm('¿Seguro que quieres eliminar esta cuenta?')">Eliminar</button>
-                                    <?php else: ?>
-                                        <span class="user-self-note">No puedes eliminar tu propia cuenta.</span>
-                                    <?php endif; ?>
-                                </div>
-                            </form>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </section>
-        </div>
+        </main>
     </div>
+    <script src="assets/javascript/usuarios.js?v=<?= filemtime('assets/javascript/usuarios.js') ?>"></script>
 </body>
 </html>
