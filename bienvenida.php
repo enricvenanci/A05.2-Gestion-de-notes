@@ -53,20 +53,16 @@ include 'includes/cabecera.php';
                 <div class="msg error" role="alert"><?= escapar($filterError) ?></div>
             <?php } ?>
 
-            <?php if ($userRole === 'profesor') { ?>
-                <p class="page-action">
+            <div class="page-action">
+                <?php if ($userRole === 'profesor') { ?>
                     <a class="btn-primary" href="pages/introducir_notas.php">Introducir o modificar notas</a>
-                </p>
-            <?php } ?>
-            <?php if ($userRole === 'admin') { ?>
-                <p class="page-action">
+                <?php } ?>
+                <?php if ($userRole === 'admin') { ?>
                     <a class="btn-primary" href="usuarios.php">Gestión de usuarios</a>
                     <a class="btn-primary" href="pages/alumnos.php">Gestión de alumnos</a>
-                </p>
-            <?php } ?>
-            <p class="page-action">
+                <?php } ?>
                 <a class="btn-primary" href="pages/analisis.php">Análisis de resultados</a>
-            </p>
+            </div>
 
             <form class="filters" id="filtros-alumnos" method="get">
                 <input type="hidden" name="pagina" value="1">
@@ -145,11 +141,11 @@ include 'includes/cabecera.php';
                             <?php foreach ($alumnos as $alumno) { ?>
                                 <tr class="table-row">
                                     <td class="table-cell cell-name"><?= escapar($alumno['apellidos']) ?>, <?= escapar($alumno['nombre']) ?></td>
-                                    <td class="table-cell"><?= escapar($alumno['email']) ?></td>
-                                    <td class="table-cell"><?= escapar($alumno['ciclo']) ?: '—' ?></td>
-                                    <td class="table-cell"><?= escapar($alumno['curso']) ?: '—' ?></td>
-                                    <td class="table-cell"><?= escapar($alumno['promocion']) ?: '—' ?></td>
-                                    <td class="table-cell">
+                                    <td class="table-cell" data-label="Email"><?= escapar($alumno['email']) ?></td>
+                                    <td class="table-cell" data-label="Ciclo"><?= escapar($alumno['ciclo']) ?: '—' ?></td>
+                                    <td class="table-cell" data-label="Curso"><?= escapar($alumno['curso']) ?: '—' ?></td>
+                                    <td class="table-cell" data-label="Promoción"><?= escapar($alumno['promocion']) ?: '—' ?></td>
+                                    <td class="table-cell cell-actions">
                                         <div class="table-actions">
                                             <a class="btn-outline" href="notas.php?idAlumno=<?= (int) $alumno['id'] ?>">Ver notas</a>
                                         </div>

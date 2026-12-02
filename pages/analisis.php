@@ -104,10 +104,10 @@ include '../includes/cabecera.php';
                             <tbody>
                                 <?php foreach ($medias as $materia) { ?>
                                     <tr class="table-row">
-                                        <td class="table-cell"><?= escapar($materia['ciclo']) ?></td>
-                                        <td class="table-cell"><?= escapar($materia['curso']) ?></td>
+                                        <td class="table-cell" data-label="Ciclo"><?= escapar($materia['ciclo']) ?></td>
+                                        <td class="table-cell" data-label="Curso"><?= escapar($materia['curso']) ?></td>
                                         <td class="table-cell cell-name"><?= escapar($materia['nombre']) ?></td>
-                                        <td class="table-cell"><?= notaFormateada($materia['media']) ?></td>
+                                        <td class="table-cell" data-label="Media"><?= notaFormateada($materia['media']) ?></td>
                                     </tr>
                                 <?php } ?>
                             </tbody>
@@ -134,8 +134,8 @@ include '../includes/cabecera.php';
                                 <?php foreach ($mejores as $mejor) { ?>
                                     <tr class="table-row">
                                         <td class="table-cell cell-name"><?= escapar($mejor['asignatura']) ?></td>
-                                        <td class="table-cell"><?= escapar($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
-                                        <td class="table-cell"><?= notaFormateada($mejor['nota']) ?></td>
+                                        <td class="table-cell" data-label="Alumno"><?= escapar($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
+                                        <td class="table-cell" data-label="Nota"><?= notaFormateada($mejor['nota']) ?></td>
                                     </tr>
                                 <?php } ?>
                             </tbody>

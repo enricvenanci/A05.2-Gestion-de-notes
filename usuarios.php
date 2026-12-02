@@ -125,10 +125,10 @@ include 'includes/cabecera.php';
                                     ?>
                                     <tr class="table-row">
                                         <td class="table-cell cell-name"><?= escapar($usuario['apellidos'] . ', ' . $usuario['nombre']) ?></td>
-                                        <td class="table-cell"><?= escapar($usuario['email']) ?></td>
-                                        <td class="table-cell"><?= escapar($etiquetaRol) ?></td>
-                                        <td class="table-cell"><?= escapar($asignaturas) ?></td>
-                                        <td class="table-cell">
+                                        <td class="table-cell" data-label="Email"><?= escapar($usuario['email']) ?></td>
+                                        <td class="table-cell" data-label="Rol"><?= escapar($etiquetaRol) ?></td>
+                                        <td class="table-cell" data-label="Asignaturas"><?= escapar($asignaturas) ?></td>
+                                        <td class="table-cell cell-actions">
                                             <div class="table-actions">
                                                 <?php if ($usuario['rol'] === 'alumno') { ?>
                                                     <a class="btn-outline" href="pages/alumno_form.php?id=<?= (int) $usuario['id'] ?>">Modificar</a>

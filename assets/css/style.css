@@ -15,16 +15,20 @@
     line-height: 1.5;
 }
 
-.auth-page,
-.auth-card,
-.sidebar,
-.topbar,
-.input,
-.select,
-.btn-primary,
-.btn-outline,
-.btn-danger {
+/* Todas las cajas miden incluyendo borde y relleno: evita desbordes */
+*,
+*::before,
+*::after {
     box-sizing: border-box;
+}
+
+.documento {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img {
+    max-width: 100%;
 }
 
 .auth-brand__title,
@@ -41,7 +45,14 @@
 }
 
 .topbar-link {
-    color: inherit;
+    color: #80672f;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.topbar-link:hover {
+    text-decoration: underline;
 }
 
 /* Campos de formulario */
@@ -116,6 +127,10 @@
     justify-content: center;
     border-radius: 8px;
     font: inherit;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -242,7 +257,7 @@
 }
 
 .auth-title {
-    margin-bottom: 4px;
+    margin-bottom: 14px;
     font-size: 22px;
     font-weight: 700;
     line-height: 1.2;
@@ -268,7 +283,8 @@
 /* Panel */
 .app {
     display: grid;
-    grid-template-columns: 220px 1fr;
+    /* minmax(0, 1fr) impide que una tabla ancha estire toda la página */
+    grid-template-columns: 220px minmax(0, 1fr);
     min-height: 100vh;
 }
 
@@ -324,13 +340,22 @@
 
 .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    height: 56px;
+    gap: 8px 18px;
+    min-height: 56px;
+    padding: 10px 0;
     border-bottom: 1px solid #d9c9a0;
 }
 
 .user-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    margin-left: auto;
     padding: 4px 12px;
     border: 1px solid #e4dfd2;
     border-radius: 999px;
@@ -342,7 +367,7 @@
 
 .user-role-tag {
     display: inline-block;
-    margin-left: 6px;
+    margin-left: 2px;
     padding: 2px 7px;
     border-radius: 999px;
     background: #9c8147;
@@ -378,7 +403,12 @@
     background: #9c8147;
 }
 
+.page-header > div:last-child {
+    min-width: 0;
+}
+
 .page-title {
+    overflow-wrap: anywhere;
     font-size: 32px;
     font-weight: 700;
     line-height: 1.15;
@@ -443,8 +473,10 @@
 
 .card__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 4px 12px;
     padding: 4px 6px 12px;
     color: #8a867b;
     font-size: 11px;
@@ -486,6 +518,7 @@
     color: #8a867b;
     font-size: 12px;
     vertical-align: middle;
+    overflow-wrap: break-word;
 }
 
 .table-row:nth-child(even) .table-cell {
@@ -521,6 +554,12 @@
 .page-action,
 .analysis-card {
     margin-bottom: 18px;
+}
+
+.page-action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .grade-controls .filters__field {
@@ -626,7 +665,7 @@
 
 .user-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
     gap: 12px;
 }
 
@@ -642,6 +681,12 @@
     margin-top: 14px;
 }
 
+.user-form-actions .btn-outline {
+    height: 38px;
+    padding: 0 18px;
+    font-size: 13px;
+}
+
 .oculto {
     display: none;
 }
@@ -652,7 +697,7 @@
 
 .subject-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 8px;
     padding: 12px;
     border: 1px solid #e4dfd2;
@@ -664,6 +709,9 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    cursor: pointer;
     color: #25241f;
     font-size: 12px;
 }
@@ -672,20 +720,26 @@
     margin-top: 3px;
 }
 
-/* Adaptación a pantallas pequeñas */
+/* ==========================================================
+   Adaptación a pantallas pequeñas
+   ========================================================== */
+
+/* Tablet y móvil: la barra lateral pasa a franja superior */
 @media (max-width: 900px) {
-    /* Panel: la barra lateral pasa a franja superior */
     .app {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        /* La franja superior ocupa solo lo que necesita */
+        grid-template-rows: auto 1fr;
     }
 
     .sidebar {
-        position: relative;
+        position: sticky;
+        z-index: 10;
         flex-direction: row;
         align-items: center;
         gap: 16px;
         height: auto;
-        padding: 14px 18px;
+        padding: 10px 16px;
     }
 
     .sidebar__name {
@@ -698,18 +752,34 @@
     }
 
     .sidebar__logo {
-        width: 44px;
+        width: 40px;
         margin: 0;
     }
 
     .sidebar__logout {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
         margin: 0 0 0 auto;
-        padding: 0;
-        border: 0;
+        padding: 0 14px;
+        border: 1px solid #9c8147;
+        border-radius: 8px;
+        color: #e9e5d8;
+        font-size: 13px;
+    }
+
+    .sidebar__logout:hover {
+        background: #9c8147;
+        color: #fff;
     }
 
     .main {
         padding: 0 16px 24px;
+    }
+
+    .page-header {
+        gap: 12px;
+        margin: 22px 0 18px;
     }
 
     .page-title {
@@ -717,12 +787,18 @@
     }
 }
 
+/* Login en una sola columna */
 @media (max-width: 800px) {
-    /* Login / registro en una sola columna */
     .auth-page {
-        grid-template-columns: 1fr;
-        gap: 28px;
-        padding: 32px 20px;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        gap: 24px;
+        padding: 28px 16px;
+    }
+
+    .auth-brand__logo {
+        width: 72px;
+        margin-bottom: 14px;
     }
 
     .user-management {
@@ -730,41 +806,232 @@
     }
 }
 
-@media (max-width: 560px) {
-    .user-management .card__head {
-        flex-wrap: wrap;
+/* Móvil: las tablas se convierten en tarjetas */
+@media (max-width: 820px) {
+    .table-wrap {
+        overflow: visible;
     }
 
-    #filtros-alumnos,
-    .grade-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    #curso,
-    #ciclo,
-    #promocion {
-        min-width: 0;
-    }
-
-    #btn-filtrar,
-    .grade-controls .btn-primary {
+    .table,
+    .table tbody,
+    .table-row,
+    .table-cell {
+        display: block;
         width: 100%;
     }
 
-    .grade-controls .filters__field {
-        flex-basis: auto;
+    /* La cabecera de la tabla sigue existiendo para lectores de pantalla */
+    .table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .table-row {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 10px;
+        padding: 6px 0;
+        border: 1px solid #e4dfd2;
+        border-radius: 10px;
+        background: #fffefc;
+    }
+
+    .table-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .table-row .table-cell,
+    .table-row:nth-child(even) .table-cell,
+    .table-row:hover .table-cell {
+        background: transparent;
+    }
+
+    .table-cell {
+        padding: 6px 14px;
+        border-bottom: 0;
+    }
+
+    /* Cada dato con su etiqueta a la izquierda */
+    .table-cell[data-label] {
+        display: grid;
+        grid-template-columns: minmax(84px, 38%) minmax(0, 1fr);
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .table-cell[data-label]::before {
+        content: attr(data-label);
+        color: #25241f;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    /* El nombre hace de título de la tarjeta */
+    .table-cell.cell-name:not([data-label]) {
+        order: -1;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    /* Botones de acción a lo ancho, fáciles de pulsar */
+    .table-cell.cell-actions {
+        margin-top: 6px;
+        padding-top: 10px;
+        padding-bottom: 8px;
+        border-top: 1px solid #ece7da;
+    }
+
+    .table-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .table-actions > .btn-outline,
+    .table-actions > .table-action-form {
+        flex: 1 1 120px;
+    }
+
+    .table-actions .btn-outline,
+    .table-actions .btn-danger {
+        width: 100%;
+        height: 40px;
+        font-size: 13px;
+    }
+
+    .table-row--total {
+        border-color: #9c8147;
+        background: #f6f1e4;
     }
 
     .grade-input {
         width: 100%;
     }
 
-    .grade-submit .btn-primary {
+    .card {
+        padding: 12px;
+    }
+
+    .card__head {
+        padding: 2px 2px 12px;
+    }
+
+    .pagination-summary:not(.analysis-summary) {
+        text-align: center;
+    }
+}
+
+/* Móvil pequeño */
+@media (max-width: 560px) {
+    .main {
+        padding: 0 12px 20px;
+    }
+
+    .topbar {
+        padding: 8px 0;
+    }
+
+    .page-icon {
+        display: none;
+    }
+
+    .page-title {
+        font-size: 23px;
+    }
+
+    .page-subtitle {
+        font-size: 12px;
+    }
+
+    /* Botones principales a todo el ancho */
+    .page-action .btn-primary,
+    .user-form-actions .btn-primary,
+    .user-form-actions .btn-outline,
+    .grade-submit .btn-primary,
+    #btn-filtrar,
+    .grade-controls .btn-primary {
+        flex: 1 1 100%;
         width: 100%;
+        height: auto;
+        min-height: 44px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        font-size: 14px;
+        white-space: normal;
+    }
+
+    /* Filtros apilados, sin huecos */
+    #filtros-alumnos,
+    .grade-controls {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+    }
+
+    /* En columna, cada campo y botón ocupa solo su altura natural */
+    #filtros-alumnos > *,
+    #filtros-alumnos .filters__field,
+    #filtros-alumnos #btn-filtrar,
+    .grade-controls .filters__field,
+    .grade-controls .btn-primary {
+        flex: 0 0 auto;
+    }
+
+    #curso,
+    #ciclo,
+    #promocion,
+    #por_pagina {
+        min-width: 0;
+    }
+
+    /* 16px en los campos evita que el iPhone haga zoom al escribir */
+    .input,
+    .select {
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .field-label,
+    #filtros-alumnos .filters__label {
+        font-size: 12px;
+    }
+
+    .subject-list {
+        padding: 8px;
+    }
+
+    .subject-option {
+        padding: 6px 4px;
+        font-size: 13px;
+    }
+
+    .subject-checkbox {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+    }
+
+    .pagination-link,
+    .pagination .is-current,
+    .pagination .is-disabled {
+        min-width: 40px;
+        padding: 10px 12px;
+        font-size: 13px;
     }
 
     .auth-card {
-        padding: 20px 18px 16px;
+        padding: 20px 16px 16px;
+    }
+
+    .auth-title {
+        font-size: 20px;
     }
 }

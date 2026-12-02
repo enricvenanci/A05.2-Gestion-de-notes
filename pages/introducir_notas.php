@@ -147,8 +147,8 @@ include '../includes/cabecera.php';
                                             <?php foreach ($alumnos as $alumno) { ?>
                                                 <tr class="table-row">
                                                     <td class="table-cell cell-name"><?= escapar($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                                    <td class="table-cell"><?= escapar($alumno['email']) ?></td>
-                                                    <td class="table-cell">
+                                                    <td class="table-cell" data-label="Email"><?= escapar($alumno['email']) ?></td>
+                                                    <td class="table-cell" data-label="Nota (0-10)">
                                                         <input class="input grade-input" type="number"
                                                                name="notas[<?= (int) $alumno['alumno_id'] ?>]"
                                                                min="0" max="10" step="0.01"
