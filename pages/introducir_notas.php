@@ -1,15 +1,16 @@
 <?php
+include '../includes/funciones.php';
+
 session_start();
+$rutaInicio = '../';
 
 if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role'] !== 'profesor') {
-    header('Location: ../index.php?error=1');
-    exit;
+    irA('../index.php?error=1');
 }
 
-if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['comprobacion_formulario'])) {
+    $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
-
 
 $mensajesError = [
     '1' => 'La solicitud no es válida.',
@@ -17,44 +18,29 @@ $mensajesError = [
     '3' => 'No hay una promoción actual configurada.',
     '4' => 'No se pudieron guardar las notas. Inténtalo de nuevo.',
 ];
-$codigoError = '';
-if (isset($_GET['error']) && is_string($_GET['error'])) {
-    $codigoError = $_GET['error'];
-}
-$mensajeError = '';
-if (isset($mensajesError[$codigoError])) {
-    $mensajeError = $mensajesError[$codigoError];
-}
+$codigoError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : '';
+$mensajeError = $mensajesError[$codigoError] ?? '';
 $guardado = isset($_GET['ok']) && $_GET['ok'] === '1';
 
-require_once __DIR__ . '/../sql/conexion/conexion.php';
+include '../sql/conexion/conexion.php';
 
 try {
-    $asignaturasStmt = $conn->prepare(
-        'SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso
+    $consulta = $conn->prepare(
+        "SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso
          FROM asignatura_profesor ap
          INNER JOIN asignaturas a ON a.id = ap.asignatura_id
          INNER JOIN ciclos c ON c.id = a.ciclo_id
          INNER JOIN niveles n ON n.id = a.nivel_id
          INNER JOIN usuaris u ON u.id = ap.profesor_id
-         WHERE ap.profesor_id = :profesor AND u.rol = :rol
-         ORDER BY c.nombre, n.id, a.nombre'
+         WHERE ap.profesor_id = ? AND u.rol = 'profesor'
+         ORDER BY c.nombre, n.id, a.nombre"
     );
-    $asignaturasStmt->execute([
-        'profesor' => (int) $_SESSION['user_id'],
-        'rol' => 'profesor',
-    ]);
-    $asignaturas = $asignaturasStmt->fetchAll(PDO::FETCH_ASSOC);
+    $consulta->execute([$_SESSION['user_id']]);
+    $asignaturas = $consulta->fetchAll();
 
-    $asignaturaSeleccionada = 0;
-    if (isset($_GET['asignatura']) && is_string($_GET['asignatura'])) {
-        $valorAsignatura = filter_var($_GET['asignatura'], FILTER_VALIDATE_INT);
-        if ($valorAsignatura !== false && $valorAsignatura > 0) {
-            $asignaturaSeleccionada = $valorAsignatura;
-        }
-    }
-    if ($asignaturaSeleccionada === 0 && $asignaturas) {
-        $asignaturaSeleccionada = (int) $asignaturas[0]['id'];
+    $asignaturaSeleccionada = (int) filter_input(INPUT_GET, 'asignatura', FILTER_VALIDATE_INT);
+    if ($asignaturaSeleccionada < 1) {
+        $asignaturaSeleccionada = (int) ($asignaturas[0]['id'] ?? 0);
     }
 
     $asignaturaActual = null;
@@ -71,75 +57,37 @@ try {
     $promocionActual = null;
     $alumnos = [];
     if ($asignaturaActual !== null) {
-        $promocionStmt = $conn->prepare(
-            'SELECT id, nombre FROM promociones WHERE actual = :actual LIMIT 1'
-        );
-        $promocionStmt->execute(['actual' => 1]);
-        $promocionActual = $promocionStmt->fetch(PDO::FETCH_ASSOC);
+        $promocionActual = $conn->query('SELECT id, nombre FROM promociones WHERE actual = 1 LIMIT 1')->fetch();
 
         if ($promocionActual) {
-            $alumnosStmt = $conn->prepare(
-                'SELECT m.alumno_id, u.nombre, u.apellidos, u.email, m.nota
+            $consulta = $conn->prepare(
+                "SELECT m.alumno_id, u.nombre, u.apellidos, u.email, m.nota
                  FROM matriculas m
                  INNER JOIN usuaris u ON u.id = m.alumno_id
-                 WHERE m.asignatura_id = :asignatura
-                   AND m.promocion_id = :promocion
-                   AND u.rol = :rol
-                 ORDER BY u.apellidos, u.nombre'
+                 WHERE m.asignatura_id = ? AND m.promocion_id = ? AND u.rol = 'alumno'
+                 ORDER BY u.apellidos, u.nombre"
             );
-            $alumnosStmt->execute([
-                'asignatura' => $asignaturaSeleccionada,
-                'promocion' => (int) $promocionActual['id'],
-                'rol' => 'alumno',
-            ]);
-            $alumnos = $alumnosStmt->fetchAll(PDO::FETCH_ASSOC);
+            $consulta->execute([$asignaturaSeleccionada, $promocionActual['id']]);
+            $alumnos = $consulta->fetchAll();
         } else {
             $mensajeError = $mensajesError['3'];
         }
     }
 } catch (PDOException $exception) {
     error_log('introducir_notas.php: ' . $exception->getMessage());
-    http_response_code(500);
     exit('No se pudieron consultar las asignaturas y matrículas.');
 }
 
-function e(?string $valor): string
-{
-    if ($valor === null) {
-        $valor = '';
-    }
-    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
-}
-
-$nombreUsuario = '';
-if (isset($_SESSION['user_full_name'])) {
-    $nombreUsuario = $_SESSION['user_full_name'];
-} elseif (isset($_SESSION['user_name'])) {
-    $nombreUsuario = $_SESSION['user_name'];
-}
+$tituloPagina = 'Introducir notas';
+include '../includes/cabecera.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Introducir notas</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
     <div class="app">
-        <aside class="sidebar">
-            <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
-                <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
-            </div>
-            <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>
-        </aside>
+        <?php include '../includes/barra.php'; ?>
 
         <div class="main">
             <header class="topbar">
-                <a href="../bienvenida.php">&larr; Volver</a>
-                <span class="user-pill"><?= e($nombreUsuario) ?></span>
+                <a class="topbar-link" href="../bienvenida.php">&larr; Volver</a>
+                <span class="user-pill"><?= escapar($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
             <div class="page-header">
@@ -150,65 +98,65 @@ if (isset($_SESSION['user_full_name'])) {
                 </div>
             </div>
 
-            <?php if ($guardado): ?>
+            <?php if ($guardado) { ?>
                 <div class="msg ok" role="status">Las notas se han guardado correctamente.</div>
-            <?php endif; ?>
-            <?php if ($mensajeError !== ''): ?>
-                <div class="msg error" role="alert"><?= e($mensajeError) ?></div>
-            <?php endif; ?>
-            <?php if (!$asignaturas): ?>
+            <?php } ?>
+            <?php if ($mensajeError !== '') { ?>
+                <div class="msg error" role="alert"><?= escapar($mensajeError) ?></div>
+            <?php } ?>
+            <?php if (!$asignaturas) { ?>
                 <section class="card">
                     <p class="empty">No tienes asignaturas asignadas.</p>
                 </section>
-            <?php else: ?>
+            <?php } else { ?>
                 <form class="grade-controls" method="get">
                     <div class="filters__field">
                         <label class="filters__label" for="asignatura">Asignatura</label>
                         <select class="select" id="asignatura" name="asignatura" required>
-                            <?php foreach ($asignaturas as $asignatura): ?>
-                                <option value="<?= (int) $asignatura['id'] ?>" <?php if ((int) $asignatura['id'] === $asignaturaSeleccionada): ?>selected<?php endif; ?>>
-                                    <?= e($asignatura['ciclo'] . ' · ' . $asignatura['curso'] . ' · ' . $asignatura['nombre']) ?>
+                            <?php foreach ($asignaturas as $asignatura) { ?>
+                                <option value="<?= (int) $asignatura['id'] ?>" <?= (int) $asignatura['id'] === $asignaturaSeleccionada ? 'selected' : '' ?>>
+                                    <?= escapar($asignatura['ciclo'] . ' · ' . $asignatura['curso'] . ' · ' . $asignatura['nombre']) ?>
                                 </option>
-                            <?php endforeach; ?>
+                            <?php } ?>
                         </select>
                     </div>
                     <button class="btn-primary" type="submit">Ver alumnos</button>
                 </form>
 
-                <?php if ($asignaturaActual !== null && $promocionActual): ?>
+                <?php if ($asignaturaActual !== null && $promocionActual) { ?>
                     <section class="card">
                         <div class="card__head">
-                            <span><?= e($asignaturaActual['nombre']) ?> · <?= e($promocionActual['nombre']) ?></span>
+                            <span><?= escapar($asignaturaActual['nombre']) ?> · <?= escapar($promocionActual['nombre']) ?></span>
                         </div>
-                        <?php if (!$alumnos): ?>
+                        <?php if (!$alumnos) { ?>
                             <p class="empty">No hay alumnos matriculados en esta asignatura y promoción.</p>
-                        <?php else: ?>
+                        <?php } else { ?>
                             <form method="post" action="../acciones/guardar_notas.php">
-                                <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                <input type="hidden" name="comprobacion_formulario" value="<?= escapar($_SESSION['comprobacion_formulario']) ?>">
                                 <input type="hidden" name="asignatura_id" value="<?= (int) $asignaturaSeleccionada ?>">
                                 <div class="table-wrap">
                                     <table class="table">
                                         <thead>
                                             <tr>
-                                                <th>Alumno</th>
-                                                <th>Email</th>
-                                                <th>Nota (0-10)</th>
+                                                <th class="table-heading">Alumno</th>
+                                                <th class="table-heading">Email</th>
+                                                <th class="table-heading">Nota (0-10)</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <?php foreach ($alumnos as $alumno): ?>
-                                                <tr>
-                                                    <td class="cell-name"><?= e($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                                    <td><?= e($alumno['email']) ?></td>
-                                                    <td>
+                                            <?php foreach ($alumnos as $alumno) { ?>
+                                                <tr class="table-row">
+                                                    <td class="table-cell cell-name"><?= escapar($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
+                                                    <td class="table-cell"><?= escapar($alumno['email']) ?></td>
+                                                    <td class="table-cell">
                                                         <input class="input grade-input" type="number"
                                                                name="notas[<?= (int) $alumno['alumno_id'] ?>]"
                                                                min="0" max="10" step="0.01"
-                                                               value="<?php if ($alumno['nota'] !== null): ?><?= e((string) $alumno['nota']) ?><?php endif; ?>"
-                                                               aria-label="Nota de <?= e($alumno['nombre'] . ' ' . $alumno['apellidos']) ?>">
+                                                               value="<?= $alumno['nota'] !== null ? escapar((string) $alumno['nota']) : '' ?>"
+                                                               aria-label="Nota de <?= escapar($alumno['nombre'] . ' ' . $alumno['apellidos']) ?>">
                                                     </td>
                                                 </tr>
-                                            <?php endforeach; ?>
+                                            <?php } ?>
                                         </tbody>
                                     </table>
                                 </div>
@@ -216,10 +164,10 @@ if (isset($_SESSION['user_full_name'])) {
                                     <button class="btn-primary" type="submit">Guardar notas</button>
                                 </div>
                             </form>
-                        <?php endif; ?>
+                        <?php } ?>
                     </section>
-                <?php endif; ?>
-            <?php endif; ?>
+                <?php } ?>
+            <?php } ?>
         </div>
     </div>
 </body>

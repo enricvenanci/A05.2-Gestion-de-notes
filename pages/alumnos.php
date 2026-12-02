@@ -1,16 +1,18 @@
 <?php
+include '../includes/funciones.php';
+
 session_start();
+$rutaInicio = '../';
 
 if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    http_response_code(403);
     exit('Acceso denegado.');
 }
 
-require_once __DIR__ . '/../sql/conexion/conexion.php';
-
-if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['comprobacion_formulario'])) {
+    $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
+
+include '../sql/conexion/conexion.php';
 
 $estados = [
     'creado' => 'Alumno creado y matriculado correctamente.',
@@ -21,17 +23,11 @@ $estados = [
     'no_encontrado' => 'El alumno seleccionado no existe.',
     'error' => 'No se pudo completar la operación.',
 ];
-$estado = '';
-if (isset($_GET['estado']) && is_string($_GET['estado'])) {
-    $estado = $_GET['estado'];
-}
-$mensaje = '';
-if (isset($estados[$estado])) {
-    $mensaje = $estados[$estado];
-}
+$estado = isset($_GET['estado']) && is_string($_GET['estado']) ? $_GET['estado'] : '';
+$mensaje = $estados[$estado] ?? '';
 
 try {
-    $stmt = $conn->prepare(
+    $alumnos = $conn->query(
         "SELECT u.id, u.nombre, u.apellidos, u.email,
                 GROUP_CONCAT(DISTINCT a.nombre ORDER BY a.nombre SEPARATOR ', ') AS asignaturas
          FROM usuaris u
@@ -40,57 +36,22 @@ try {
          WHERE u.rol = 'alumno'
          GROUP BY u.id, u.nombre, u.apellidos, u.email
          ORDER BY u.apellidos, u.nombre"
-    );
-    $stmt->execute();
-    $alumnos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    )->fetchAll();
 } catch (PDOException $exception) {
     error_log('pages/alumnos.php: ' . $exception->getMessage());
-    http_response_code(500);
     exit('No se pudo consultar la lista de alumnos.');
 }
 
-function eAlumno(?string $valor): string
-{
-    if ($valor === null) {
-        $valor = '';
-    }
-    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
-}
-
-$nombreUsuario = '';
-if (isset($_SESSION['user_full_name'])) {
-    $nombreUsuario = $_SESSION['user_full_name'];
-} elseif (isset($_SESSION['user_name'])) {
-    $nombreUsuario = $_SESSION['user_name'];
-}
-
-$tipoMensaje = 'error';
-if (in_array($estado, ['creado', 'actualizado', 'eliminado'], true)) {
-    $tipoMensaje = 'ok';
-}
+$tituloPagina = 'Gestión de alumnos';
+include '../includes/cabecera.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de alumnos</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
     <div class="app">
-        <aside class="sidebar">
-            <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
-                <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
-            </div>
-            <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>
-        </aside>
+        <?php include '../includes/barra.php'; ?>
 
         <div class="main">
             <header class="topbar">
-                <a href="../bienvenida.php">&larr; Volver al listado</a>
-                <span class="user-pill"><?= eAlumno($nombreUsuario) ?></span>
+                <a class="topbar-link" href="../bienvenida.php">&larr; Volver al listado</a>
+                <span class="user-pill"><?= escapar($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
             <div class="page-header">
@@ -101,11 +62,11 @@ if (in_array($estado, ['creado', 'actualizado', 'eliminado'], true)) {
                 </div>
             </div>
 
-            <?php if ($mensaje !== ''): ?>
-                <div class="msg <?= eAlumno($tipoMensaje) ?>" role="status">
-                    <?= eAlumno($mensaje) ?>
+            <?php if ($mensaje !== '') { ?>
+                <div class="msg <?= in_array($estado, ['creado', 'actualizado', 'eliminado'], true) ? 'ok' : 'error' ?>" role="status">
+                    <?= escapar($mensaje) ?>
                 </div>
-            <?php endif; ?>
+            <?php } ?>
 
             <p class="page-action">
                 <a class="btn-primary" href="alumno_form.php">Crear alumno</a>
@@ -116,36 +77,30 @@ if (in_array($estado, ['creado', 'actualizado', 'eliminado'], true)) {
                     <span>Alumnos registrados</span>
                     <span><?= count($alumnos) ?> alumno(s)</span>
                 </div>
-                <?php if (!$alumnos): ?>
+                <?php if (!$alumnos) { ?>
                     <p class="empty">No hay alumnos registrados.</p>
-                <?php else: ?>
+                <?php } else { ?>
                     <div class="table-wrap">
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Alumno</th>
-                                    <th>Email</th>
-                                    <th>Asignaturas</th>
-                                    <th>Acciones</th>
+                                    <th class="table-heading">Alumno</th>
+                                    <th class="table-heading">Email</th>
+                                    <th class="table-heading">Asignaturas</th>
+                                    <th class="table-heading">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($alumnos as $alumno): ?>
-                                    <tr>
-                                        <td class="cell-name"><?= eAlumno($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                        <td><?= eAlumno($alumno['email']) ?></td>
-                                        <td>
-                                            <?php if ($alumno['asignaturas']): ?>
-                                                <?= eAlumno($alumno['asignaturas']) ?>
-                                            <?php else: ?>
-                                                Sin matrículas
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
+                                <?php foreach ($alumnos as $alumno) { ?>
+                                    <tr class="table-row">
+                                        <td class="table-cell cell-name"><?= escapar($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
+                                        <td class="table-cell"><?= escapar($alumno['email']) ?></td>
+                                        <td class="table-cell"><?= escapar($alumno['asignaturas'] ?: 'Sin matrículas') ?></td>
+                                        <td class="table-cell">
                                             <div class="table-actions">
                                                 <a class="btn-outline" href="alumno_form.php?id=<?= (int) $alumno['id'] ?>">Modificar</a>
-                                                <form method="post" action="../proc/proc_alumnos.php">
-                                                    <input type="hidden" name="csrf_token" value="<?= eAlumno($_SESSION['csrf_token']) ?>">
+                                                <form class="table-action-form" method="post" action="../proc/proc_alumnos.php">
+                                                    <input type="hidden" name="comprobacion_formulario" value="<?= escapar($_SESSION['comprobacion_formulario']) ?>">
                                                     <input type="hidden" name="accion" value="eliminar">
                                                     <input type="hidden" name="id" value="<?= (int) $alumno['id'] ?>">
                                                     <button class="btn-danger" type="submit" onclick="return confirm('¿Eliminar este alumno y todas sus notas y matrículas?')">Eliminar</button>
@@ -153,11 +108,11 @@ if (in_array($estado, ['creado', 'actualizado', 'eliminado'], true)) {
                                             </div>
                                         </td>
                                     </tr>
-                                <?php endforeach; ?>
+                                <?php } ?>
                             </tbody>
                         </table>
                     </div>
-                <?php endif; ?>
+                <?php } ?>
             </section>
         </div>
     </div>
