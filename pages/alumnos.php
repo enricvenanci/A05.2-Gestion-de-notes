@@ -94,9 +94,9 @@ include '../includes/cabecera.php';
                                 <?php foreach ($alumnos as $alumno) { ?>
                                     <tr class="table-row">
                                         <td class="table-cell cell-name"><?= escapar($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                        <td class="table-cell"><?= escapar($alumno['email']) ?></td>
-                                        <td class="table-cell"><?= escapar($alumno['asignaturas'] ?: 'Sin matrículas') ?></td>
-                                        <td class="table-cell">
+                                        <td class="table-cell" data-label="Email"><?= escapar($alumno['email']) ?></td>
+                                        <td class="table-cell" data-label="Asignaturas"><?= escapar($alumno['asignaturas'] ?: 'Sin matrículas') ?></td>
+                                        <td class="table-cell cell-actions">
                                             <div class="table-actions">
                                                 <a class="btn-outline" href="alumno_form.php?id=<?= (int) $alumno['id'] ?>">Modificar</a>
                                                 <form class="table-action-form" method="post" action="../proc/proc_alumnos.php">

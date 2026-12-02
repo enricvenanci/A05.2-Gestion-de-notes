@@ -104,16 +104,16 @@ include 'includes/cabecera.php';
                             <tbody>
                                 <?php foreach ($matriculas as $matricula) { ?>
                                     <tr class="table-row">
-                                        <td class="table-cell"><?= escapar($matricula['promocion']) ?></td>
-                                        <td class="table-cell"><?= escapar($matricula['ciclo']) ?></td>
-                                        <td class="table-cell"><?= escapar($matricula['curso']) ?></td>
+                                        <td class="table-cell" data-label="Promoción"><?= escapar($matricula['promocion']) ?></td>
+                                        <td class="table-cell" data-label="Ciclo"><?= escapar($matricula['ciclo']) ?></td>
+                                        <td class="table-cell" data-label="Curso"><?= escapar($matricula['curso']) ?></td>
                                         <td class="table-cell cell-name"><?= escapar($matricula['asignatura']) ?></td>
-                                        <td class="table-cell"><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
+                                        <td class="table-cell" data-label="Nota"><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
                                     </tr>
                                 <?php } ?>
-                                <tr class="table-row">
+                                <tr class="table-row table-row--total">
                                     <td class="table-cell cell-name" colspan="4">Media (<?= $evaluadas ?> calificaciones)</td>
-                                    <td class="table-cell cell-name"><?= $media ?></td>
+                                    <td class="table-cell cell-name" data-label="Nota media"><?= $media ?></td>
                                 </tr>
                             </tbody>
                         </table>
