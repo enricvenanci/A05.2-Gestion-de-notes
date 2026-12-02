@@ -32,9 +32,10 @@ function volverUsuarios(string $estado): void
 
 function campoUsuario(string $campo): ?string
 {
-    return isset($_POST[$campo]) && is_string($_POST[$campo])
-        ? trim($_POST[$campo])
-        : null;
+    if (isset($_POST[$campo]) && is_string($_POST[$campo])) {
+        return trim($_POST[$campo]);
+    }
+    return null;
 }
 
 $accion = campoUsuario('accion');
@@ -44,27 +45,55 @@ if ($accion === 'crear') {
     $nombre = campoUsuario('nombre');
     $apellidos = campoUsuario('apellidos');
     $email = campoUsuario('email');
-    $password = $_POST['password'] ?? '';
-    if (!is_string($password)) {
+    $password = '';
+    if (isset($_POST['password'])) {
+        if (!is_string($_POST['password'])) {
+            volverUsuarios('datos_invalidos');
+        }
+        $password = $_POST['password'];
+    }
+    if ($password === '') {
         volverUsuarios('datos_invalidos');
     }
     $rol = campoUsuario('rol');
 
-    if (
-        $nombre === null
-        || $apellidos === null
-        || $email === null
-        || $rol === null
-        || $nombre === ''
-        || mb_strlen($nombre, 'UTF-8') > 50
-        || $apellidos === ''
-        || mb_strlen($apellidos, 'UTF-8') > 100
-        || mb_strlen($email, 'UTF-8') > 100
-        || !filter_var($email, FILTER_VALIDATE_EMAIL)
-        || !in_array($rol, $rolesPermitidos, true)
-        || !mb_check_encoding($password, 'UTF-8')
-        || mb_strlen($password, 'UTF-8') < 8
-    ) {
+    if ($nombre === null) {
+        volverUsuarios('datos_invalidos');
+    }
+    if ($apellidos === null) {
+        volverUsuarios('datos_invalidos');
+    }
+    if ($email === null) {
+        volverUsuarios('datos_invalidos');
+    }
+    if ($rol === null) {
+        volverUsuarios('datos_invalidos');
+    }
+    if ($nombre === '') {
+        volverUsuarios('datos_invalidos');
+    }
+    if (mb_strlen($nombre, 'UTF-8') > 50) {
+        volverUsuarios('datos_invalidos');
+    }
+    if ($apellidos === '') {
+        volverUsuarios('datos_invalidos');
+    }
+    if (mb_strlen($apellidos, 'UTF-8') > 100) {
+        volverUsuarios('datos_invalidos');
+    }
+    if (mb_strlen($email, 'UTF-8') > 100) {
+        volverUsuarios('datos_invalidos');
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        volverUsuarios('datos_invalidos');
+    }
+    if (!in_array($rol, $rolesPermitidos, true)) {
+        volverUsuarios('datos_invalidos');
+    }
+    if (!mb_check_encoding($password, 'UTF-8')) {
+        volverUsuarios('datos_invalidos');
+    }
+    if (mb_strlen($password, 'UTF-8') < 8) {
         volverUsuarios('datos_invalidos');
     }
 
@@ -81,7 +110,7 @@ if ($accion === 'crear') {
             'rol' => $rol,
         ]);
     } catch (PDOException $exception) {
-        if (($exception->errorInfo[1] ?? null) === 1062) {
+        if (isset($exception->errorInfo[1]) && $exception->errorInfo[1] === 1062) {
             volverUsuarios('email_duplicado');
         }
         error_log('proc/proc_usuarios.php create: ' . $exception->getMessage());
@@ -95,9 +124,10 @@ if (!in_array($accion, ['actualizar', 'eliminar'], true)) {
     volverUsuarios('datos_invalidos');
 }
 
-$id = isset($_POST['id']) && is_string($_POST['id'])
-    ? filter_var($_POST['id'], FILTER_VALIDATE_INT)
-    : false;
+$id = false;
+if (isset($_POST['id']) && is_string($_POST['id'])) {
+    $id = filter_var($_POST['id'], FILTER_VALIDATE_INT);
+}
 if ($id === false || $id <= 0) {
     volverUsuarios('datos_invalidos');
 }
@@ -111,7 +141,7 @@ if ($accion === 'eliminar') {
         $stmt = $conn->prepare('DELETE FROM usuaris WHERE id = :id');
         $stmt->execute(['id' => $id]);
     } catch (PDOException $exception) {
-        if (($exception->errorInfo[1] ?? null) === 1451) {
+        if (isset($exception->errorInfo[1]) && $exception->errorInfo[1] === 1451) {
             volverUsuarios('usuario_asignado');
         }
         error_log('proc/proc_usuarios.php delete: ' . $exception->getMessage());
@@ -127,29 +157,52 @@ if ($accion === 'eliminar') {
 $nombre = campoUsuario('nombre');
 $apellidos = campoUsuario('apellidos');
 $email = campoUsuario('email');
-$password = $_POST['password'] ?? '';
-if (!is_string($password)) {
-    volverUsuarios('datos_invalidos');
+$password = '';
+if (isset($_POST['password'])) {
+    if (!is_string($_POST['password'])) {
+        volverUsuarios('datos_invalidos');
+    }
+    $password = $_POST['password'];
 }
 $rol = campoUsuario('rol');
 
-if (
-    $nombre === null
-    || $apellidos === null
-    || $email === null
-    || $rol === null
-    || $nombre === ''
-    || mb_strlen($nombre, 'UTF-8') > 50
-    || $apellidos === ''
-    || mb_strlen($apellidos, 'UTF-8') > 100
-    || mb_strlen($email, 'UTF-8') > 100
-    || !filter_var($email, FILTER_VALIDATE_EMAIL)
-    || !in_array($rol, $rolesPermitidos, true)
-    || ($password !== '' && (
-        !mb_check_encoding($password, 'UTF-8')
-        || mb_strlen($password, 'UTF-8') < 8
-    ))
-) {
+if ($nombre === null) {
+    volverUsuarios('datos_invalidos');
+}
+if ($apellidos === null) {
+    volverUsuarios('datos_invalidos');
+}
+if ($email === null) {
+    volverUsuarios('datos_invalidos');
+}
+if ($rol === null) {
+    volverUsuarios('datos_invalidos');
+}
+if ($nombre === '') {
+    volverUsuarios('datos_invalidos');
+}
+if (mb_strlen($nombre, 'UTF-8') > 50) {
+    volverUsuarios('datos_invalidos');
+}
+if ($apellidos === '') {
+    volverUsuarios('datos_invalidos');
+}
+if (mb_strlen($apellidos, 'UTF-8') > 100) {
+    volverUsuarios('datos_invalidos');
+}
+if (mb_strlen($email, 'UTF-8') > 100) {
+    volverUsuarios('datos_invalidos');
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    volverUsuarios('datos_invalidos');
+}
+if (!in_array($rol, $rolesPermitidos, true)) {
+    volverUsuarios('datos_invalidos');
+}
+if ($password !== '' && !mb_check_encoding($password, 'UTF-8')) {
+    volverUsuarios('datos_invalidos');
+}
+if ($password !== '' && mb_strlen($password, 'UTF-8') < 8) {
     volverUsuarios('datos_invalidos');
 }
 
@@ -185,7 +238,7 @@ try {
     $stmt = $conn->prepare($sql);
     $stmt->execute($parametros);
 } catch (PDOException $exception) {
-    if (($exception->errorInfo[1] ?? null) === 1062) {
+    if (isset($exception->errorInfo[1]) && $exception->errorInfo[1] === 1062) {
         volverUsuarios('email_duplicado');
     }
     error_log('proc/proc_usuarios.php update: ' . $exception->getMessage());

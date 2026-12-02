@@ -35,9 +35,10 @@ function volverAlumnos(string $estado): void
 // Limpia los campos de texto recibidos por el formulario.
 function campoAlumno(string $campo): ?string
 {
-    return isset($_POST[$campo]) && is_string($_POST[$campo])
-        ? trim($_POST[$campo])
-        : null;
+    if (isset($_POST[$campo]) && is_string($_POST[$campo])) {
+        return trim($_POST[$campo]);
+    }
+    return null;
 }
 
 $accion = campoAlumno('accion');
@@ -46,9 +47,10 @@ if (!in_array($accion, ['crear', 'actualizar', 'eliminar'], true)) {
     volverAlumnos('datos_invalidos');
 }
 
-$id = isset($_POST['id']) && is_string($_POST['id'])
-    ? filter_var($_POST['id'], FILTER_VALIDATE_INT)
-    : false;
+$id = false;
+if (isset($_POST['id']) && is_string($_POST['id'])) {
+    $id = filter_var($_POST['id'], FILTER_VALIDATE_INT);
+}
 
 // Eliminación segura: primero se borran las matrículas y después el alumno.
 if ($accion === 'eliminar') {
@@ -88,32 +90,55 @@ if ($accion === 'eliminar') {
 $nombre = campoAlumno('nombre');
 $apellidos = campoAlumno('apellidos');
 $email = campoAlumno('email');
-$password = isset($_POST['password']) && is_string($_POST['password'])
-    ? $_POST['password']
-    : '';
+$password = '';
+if (isset($_POST['password']) && is_string($_POST['password'])) {
+    $password = $_POST['password'];
+}
 
-// Valida nombre, apellidos, correo y longitud de la contraseña.
-if (
-    $nombre === null
-    || $apellidos === null
-    || $email === null
-    || $nombre === ''
-    || mb_strlen($nombre, 'UTF-8') > 50
-    || preg_match('/[0-9]/u', $nombre)
-    || $apellidos === ''
-    || mb_strlen($apellidos, 'UTF-8') > 100
-    || preg_match('/[0-9]/u', $apellidos)
-    || mb_strlen($email, 'UTF-8') > 100
-    || !filter_var($email, FILTER_VALIDATE_EMAIL)
-    || ($accion === 'crear' && mb_strlen($password, 'UTF-8') < 8)
-    || ($accion === 'actualizar' && $password !== '' && mb_strlen($password, 'UTF-8') < 8)
-) {
+if ($nombre === null) {
+    volverAlumnos('datos_invalidos');
+}
+if ($apellidos === null) {
+    volverAlumnos('datos_invalidos');
+}
+if ($email === null) {
+    volverAlumnos('datos_invalidos');
+}
+if ($nombre === '') {
+    volverAlumnos('datos_invalidos');
+}
+if (mb_strlen($nombre, 'UTF-8') > 50) {
+    volverAlumnos('datos_invalidos');
+}
+if (strpbrk($nombre, '0123456789') !== false) {
+    volverAlumnos('datos_invalidos');
+}
+if ($apellidos === '') {
+    volverAlumnos('datos_invalidos');
+}
+if (mb_strlen($apellidos, 'UTF-8') > 100) {
+    volverAlumnos('datos_invalidos');
+}
+if (strpbrk($apellidos, '0123456789') !== false) {
+    volverAlumnos('datos_invalidos');
+}
+if (mb_strlen($email, 'UTF-8') > 100) {
+    volverAlumnos('datos_invalidos');
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    volverAlumnos('datos_invalidos');
+}
+if ($accion === 'crear' && mb_strlen($password, 'UTF-8') < 8) {
+    volverAlumnos('datos_invalidos');
+}
+if ($accion === 'actualizar' && $password !== '' && mb_strlen($password, 'UTF-8') < 8) {
     volverAlumnos('datos_invalidos');
 }
 
-$asignaturas = isset($_POST['asignaturas']) && is_array($_POST['asignaturas'])
-    ? $_POST['asignaturas']
-    : [];
+$asignaturas = [];
+if (isset($_POST['asignaturas']) && is_array($_POST['asignaturas'])) {
+    $asignaturas = $_POST['asignaturas'];
+}
 
 if (!$asignaturas) {
     volverAlumnos('datos_invalidos');
@@ -131,7 +156,10 @@ foreach ($asignaturas as $asignatura) {
 
 try {
     // Todas las operaciones se realizan en la promoción actual.
-    $promocionStmt = $conn->query("SELECT id FROM promociones WHERE actual = 1 LIMIT 1");
+    $promocionStmt = $conn->prepare(
+        'SELECT id FROM promociones WHERE actual = 1 LIMIT 1'
+    );
+    $promocionStmt->execute();
     $promocion = $promocionStmt->fetch(PDO::FETCH_ASSOC);
     if (!$promocion) {
         volverAlumnos('datos_invalidos');
@@ -140,25 +168,23 @@ try {
     $promocionId = (int) $promocion['id'];
 
     // Comprueba que cada asignatura enviada exista en la base de datos.
-    if ($asignaturasValidadas) {
-        $marcadores = [];
-        $parametrosAsignaturas = [];
-        foreach (array_keys($asignaturasValidadas) as $indice => $asignaturaId) {
-            $marcador = ':asignatura' . $indice;
-            $marcadores[] = $marcador;
-            $parametrosAsignaturas[$marcador] = $asignaturaId;
-        }
-        $asignaturaStmt = $conn->prepare(
-            'SELECT id FROM asignaturas WHERE id IN (' . implode(', ', $marcadores) . ')'
-        );
-        $asignaturaStmt->execute($parametrosAsignaturas);
-        $asignaturasExistentes = [];
-        foreach ($asignaturaStmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
-            $asignaturasExistentes[(int) $fila['id']] = true;
-        }
-        if (count($asignaturasExistentes) !== count($asignaturasValidadas)) {
-            volverAlumnos('datos_invalidos');
-        }
+    $marcadores = [];
+    $parametrosAsignaturas = [];
+    foreach (array_keys($asignaturasValidadas) as $indice => $asignaturaId) {
+        $marcador = ':asignatura' . $indice;
+        $marcadores[] = $marcador;
+        $parametrosAsignaturas[$marcador] = $asignaturaId;
+    }
+    $asignaturaStmt = $conn->prepare(
+        'SELECT id FROM asignaturas WHERE id IN (' . implode(', ', $marcadores) . ')'
+    );
+    $asignaturaStmt->execute($parametrosAsignaturas);
+    $asignaturasExistentes = [];
+    foreach ($asignaturaStmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+        $asignaturasExistentes[(int) $fila['id']] = true;
+    }
+    if (count($asignaturasExistentes) !== count($asignaturasValidadas)) {
+        volverAlumnos('datos_invalidos');
     }
 
     $conn->beginTransaction();
@@ -264,11 +290,14 @@ try {
     if ($conn->inTransaction()) {
         $conn->rollBack();
     }
-    if (($exception->errorInfo[1] ?? null) === 1062) {
+    if (isset($exception->errorInfo[1]) && $exception->errorInfo[1] === 1062) {
         volverAlumnos('email_duplicado');
     }
     error_log('proc/proc_alumnos.php: ' . $exception->getMessage());
     volverAlumnos('error');
 }
 
-volverAlumnos($accion === 'crear' ? 'creado' : 'actualizado');
+if ($accion === 'crear') {
+    volverAlumnos('creado');
+}
+volverAlumnos('actualizado');

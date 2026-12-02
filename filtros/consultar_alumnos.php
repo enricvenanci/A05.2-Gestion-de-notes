@@ -1,7 +1,8 @@
 <?php
-$nombre = isset($_GET['nombre']) && is_string($_GET['nombre'])
-    ? trim($_GET['nombre'])
-    : '';
+$nombre = '';
+if (isset($_GET['nombre']) && is_string($_GET['nombre'])) {
+    $nombre = trim($_GET['nombre']);
+}
 $nombre = mb_substr($nombre, 0, 100);
 
 $opcionesPorPagina = [5, 10, 25, 50];
@@ -114,8 +115,14 @@ $fromSql = 'FROM usuaris u
 $countStmt = $conn->prepare('SELECT COUNT(DISTINCT u.id) ' . $fromSql);
 $countStmt->execute($parametros);
 $totalAlumnos = (int) $countStmt->fetchColumn();
-$totalPaginas = max(1, (int) ceil($totalAlumnos / $porPagina));
-$paginaActual = min($paginaSolicitada, $totalPaginas);
+$totalPaginas = (int) ceil($totalAlumnos / $porPagina);
+if ($totalPaginas < 1) {
+    $totalPaginas = 1;
+}
+$paginaActual = $paginaSolicitada;
+if ($paginaActual > $totalPaginas) {
+    $paginaActual = $totalPaginas;
+}
 $offset = ($paginaActual - 1) * $porPagina;
 
 $parametrosPaginacion = [
@@ -139,10 +146,14 @@ $sql = 'SELECT u.id, u.nombre, u.apellidos, u.email,
 
 $alumnosStmt = $conn->prepare($sql);
 foreach ($parametros as $nombreParametro => $valorParametro) {
+    $tipoParametro = PDO::PARAM_STR;
+    if (is_int($valorParametro)) {
+        $tipoParametro = PDO::PARAM_INT;
+    }
     $alumnosStmt->bindValue(
         ':' . $nombreParametro,
         $valorParametro,
-        is_int($valorParametro) ? PDO::PARAM_INT : PDO::PARAM_STR
+        $tipoParametro
     );
 }
 $alumnosStmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);

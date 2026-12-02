@@ -37,7 +37,11 @@ try {
     $alumno = $alumnoStmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$alumno) {
-        header($rol === 'alumno' ? 'Location: logout.php' : 'Location: bienvenida.php?error=2');
+        if ($rol === 'alumno') {
+            header('Location: logout.php');
+        } else {
+            header('Location: bienvenida.php?error=2');
+        }
         exit;
     }
 
@@ -62,7 +66,10 @@ try {
 
 function e(?string $valor): string
 {
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
+    if ($valor === null) {
+        $valor = '';
+    }
+    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
 }
 
 $suma = 0.0;
@@ -73,8 +80,17 @@ foreach ($matriculas as $matricula) {
         $evaluadas++;
     }
 }
-$media = $evaluadas > 0 ? number_format($suma / $evaluadas, 2, ',', '') : '—';
+$media = '—';
+if ($evaluadas > 0) {
+    $media = number_format($suma / $evaluadas, 2, ',', '');
+}
 $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
+$nombreUsuario = '';
+if (isset($_SESSION['user_full_name'])) {
+    $nombreUsuario = $_SESSION['user_full_name'];
+} elseif (isset($_SESSION['user_name'])) {
+    $nombreUsuario = $_SESSION['user_name'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -82,13 +98,13 @@ $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notas del alumno</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__brand">
-                <img class="sidebar__logo" src="assets/img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
+                <img class="sidebar__logo" src="img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
                 <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
             </div>
             <a class="sidebar__logout" href="logout.php">Cerrar sesión</a>
@@ -97,7 +113,7 @@ $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
         <div class="main">
             <header class="topbar">
                 <span></span>
-                <span class="user-pill"><?= e($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
+                <span class="user-pill"><?= e($nombreUsuario) ?></span>
             </header>
 
             <div class="page-header">
@@ -132,16 +148,22 @@ $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
                             <tbody>
                                 <?php foreach ($matriculas as $matricula): ?>
                                     <tr>
-                                        <td data-label="Promoción"><?= e($matricula['promocion']) ?></td>
-                                        <td data-label="Ciclo"><?= e($matricula['ciclo']) ?></td>
-                                        <td data-label="Curso"><?= e($matricula['curso']) ?></td>
-                                        <td class="cell-name" data-label="Asignatura"><?= e($matricula['asignatura']) ?></td>
-                                        <td data-label="Nota"><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
+                                        <td><?= e($matricula['promocion']) ?></td>
+                                        <td><?= e($matricula['ciclo']) ?></td>
+                                        <td><?= e($matricula['curso']) ?></td>
+                                        <td class="cell-name"><?= e($matricula['asignatura']) ?></td>
+                                        <td>
+                                            <?php if ($matricula['nota'] !== null): ?>
+                                                <?= number_format((float) $matricula['nota'], 2, ',', '') ?>
+                                            <?php else: ?>
+                                                —
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <tr>
-                                    <td class="cell-name" colspan="4" data-label="Resumen">Media (<?= $evaluadas ?> calificaciones)</td>
-                                    <td class="cell-name" data-label="Media"><?= $media ?></td>
+                                    <td class="cell-name" colspan="4">Media (<?= $evaluadas ?> calificaciones)</td>
+                                    <td class="cell-name"><?= $media ?></td>
                                 </tr>
                             </tbody>
                         </table>

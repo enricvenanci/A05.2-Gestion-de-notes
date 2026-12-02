@@ -20,9 +20,10 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role
     exit;
 }
 
-$asignaturaId = isset($_POST['asignatura_id']) && is_string($_POST['asignatura_id'])
-    ? filter_var($_POST['asignatura_id'], FILTER_VALIDATE_INT)
-    : false;
+$asignaturaId = false;
+if (isset($_POST['asignatura_id']) && is_string($_POST['asignatura_id'])) {
+    $asignaturaId = filter_var($_POST['asignatura_id'], FILTER_VALIDATE_INT);
+}
 if ($asignaturaId === false || $asignaturaId <= 0) {
     volver(1);
 }
@@ -30,6 +31,7 @@ if ($asignaturaId === false || $asignaturaId <= 0) {
 if (
     !isset($_POST['csrf_token'], $_SESSION['csrf_token'])
     || !is_string($_POST['csrf_token'])
+    || !is_string($_SESSION['csrf_token'])
     || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
     volver(1, $asignaturaId);
@@ -94,22 +96,66 @@ try {
     $notasValidadas = [];
     foreach ($_POST['notas'] as $alumnoId => $nota) {
         $alumnoId = filter_var((string) $alumnoId, FILTER_VALIDATE_INT);
-        if (
-            $alumnoId === false
-            || $alumnoId <= 0
-            || !array_key_exists($alumnoId, $matriculaPorAlumno)
-            || !is_string($nota)
-        ) {
+        if ($alumnoId === false || $alumnoId <= 0) {
+            volver(1, $asignaturaId);
+        }
+        if (!isset($matriculaPorAlumno[$alumnoId])) {
+            volver(1, $asignaturaId);
+        }
+        if (!is_string($nota)) {
             volver(1, $asignaturaId);
         }
 
         $nota = trim($nota);
-        if ($nota !== '' && !preg_match('/^(?:10(?:\.0{1,2})?|[0-9](?:\.\d{1,2})?)$/', $nota)) {
-            volver(1, $asignaturaId);
+        if ($nota !== '') {
+            // Acepta notas entre 0 y 10 con un máximo de dos decimales.
+            $partesNota = explode('.', $nota);
+            $notaValida = true;
+
+            if (count($partesNota) > 2) {
+                $notaValida = false;
+            }
+
+            $parteEntera = $partesNota[0];
+            if ($parteEntera === '10') {
+                if (count($partesNota) === 2) {
+                    $parteDecimal = $partesNota[1];
+                    if (strlen($parteDecimal) < 1 || strlen($parteDecimal) > 2) {
+                        $notaValida = false;
+                    }
+                    if (!ctype_digit($parteDecimal)) {
+                        $notaValida = false;
+                    }
+                    if ((int) $parteDecimal !== 0) {
+                        $notaValida = false;
+                    }
+                }
+            } elseif (strlen($parteEntera) === 1 && ctype_digit($parteEntera)) {
+                if (count($partesNota) === 2) {
+                    $parteDecimal = $partesNota[1];
+                    if (strlen($parteDecimal) < 1 || strlen($parteDecimal) > 2) {
+                        $notaValida = false;
+                    }
+                    if (!ctype_digit($parteDecimal)) {
+                        $notaValida = false;
+                    }
+                }
+            } else {
+                $notaValida = false;
+            }
+
+            if (!$notaValida) {
+                volver(1, $asignaturaId);
+            }
+        }
+
+        $notaParaGuardar = $nota;
+        if ($nota === '') {
+            $notaParaGuardar = null;
         }
         $notasValidadas[] = [
             'matricula_id' => $matriculaPorAlumno[$alumnoId],
-            'nota' => $nota === '' ? null : $nota,
+            'nota' => $notaParaGuardar,
         ];
     }
 

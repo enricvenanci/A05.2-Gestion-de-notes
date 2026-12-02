@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role
 require_once __DIR__ . '/../sql/conexion/conexion.php';
 
 try {
-    $mediasStmt = $conn->query(
+    $mediasStmt = $conn->prepare(
         'SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso,
                 AVG(m.nota) AS media
          FROM matriculas m
@@ -20,6 +20,7 @@ try {
          GROUP BY a.id, a.nombre, c.nombre, n.nombre
          ORDER BY c.nombre, n.id, a.nombre'
     );
+    $mediasStmt->execute();
     $medias = $mediasStmt->fetchAll(PDO::FETCH_ASSOC);
 
     $materiaMasAlta = null;
@@ -58,12 +59,22 @@ try {
 
 function eAnalisis(?string $valor): string
 {
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
+    if ($valor === null) {
+        $valor = '';
+    }
+    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
 }
 
 function notaFormateada($nota): string
 {
     return number_format((float) $nota, 2, ',', '');
+}
+
+$nombreUsuario = '';
+if (isset($_SESSION['user_full_name'])) {
+    $nombreUsuario = $_SESSION['user_full_name'];
+} elseif (isset($_SESSION['user_name'])) {
+    $nombreUsuario = $_SESSION['user_name'];
 }
 ?>
 <!DOCTYPE html>
@@ -72,13 +83,13 @@ function notaFormateada($nota): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Análisis de resultados</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../assets/img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
+                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
                 <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
             </div>
             <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>
@@ -87,7 +98,7 @@ function notaFormateada($nota): string
         <div class="main">
             <header class="topbar">
                 <a href="../bienvenida.php">&larr; Volver al listado</a>
-                <span class="user-pill"><?= eAnalisis($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
+                <span class="user-pill"><?= eAnalisis($nombreUsuario) ?></span>
             </header>
 
             <div class="page-header">
@@ -126,10 +137,10 @@ function notaFormateada($nota): string
                             <tbody>
                                 <?php foreach ($medias as $materia): ?>
                                     <tr>
-                                        <td data-label="Ciclo"><?= eAnalisis($materia['ciclo']) ?></td>
-                                        <td data-label="Curso"><?= eAnalisis($materia['curso']) ?></td>
-                                        <td class="cell-name" data-label="Materia"><?= eAnalisis($materia['nombre']) ?></td>
-                                        <td data-label="Media"><?= notaFormateada($materia['media']) ?></td>
+                                        <td><?= eAnalisis($materia['ciclo']) ?></td>
+                                        <td><?= eAnalisis($materia['curso']) ?></td>
+                                        <td class="cell-name"><?= eAnalisis($materia['nombre']) ?></td>
+                                        <td><?= notaFormateada($materia['media']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -155,9 +166,9 @@ function notaFormateada($nota): string
                             <tbody>
                                 <?php foreach ($mejores as $mejor): ?>
                                     <tr>
-                                        <td class="cell-name" data-label="Materia"><?= eAnalisis($mejor['asignatura']) ?></td>
-                                        <td data-label="Alumno"><?= eAnalisis($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
-                                        <td data-label="Nota"><?= notaFormateada($mejor['nota']) ?></td>
+                                        <td class="cell-name"><?= eAnalisis($mejor['asignatura']) ?></td>
+                                        <td><?= eAnalisis($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
+                                        <td><?= notaFormateada($mejor['nota']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

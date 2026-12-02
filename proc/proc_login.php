@@ -1,17 +1,30 @@
 <?php
-require_once __DIR__ . '/../includes/funciones.php';
-
 session_start();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    irA('../index.php');
+    header('Location: ../index.php');
+    exit;
 }
 
-$paginaError = '../index.php?error=1';
-$username = campoFormulario('username');
-$password = filter_input(INPUT_POST, 'password');
-if ($username === '' || !is_string($password) || $password === '') {
-    irA($paginaError);
+if (!isset($_POST['username']) || !is_string($_POST['username'])) {
+    header('Location: ../index.php?error=1');
+    exit;
+}
+
+if (!isset($_POST['password']) || !is_string($_POST['password'])) {
+    header('Location: ../index.php?error=1');
+    exit;
+}
+
+$username = trim($_POST['username']);
+$password = $_POST['password'];
+if ($username === '') {
+    header('Location: ../index.php?error=1');
+    exit;
+}
+if ($password === '') {
+    header('Location: ../index.php?error=1');
+    exit;
 }
 
 require_once __DIR__ . '/../sql/conexion/conexion.php';
@@ -23,15 +36,28 @@ try {
          WHERE nombre = :nombre OR email = :email
          LIMIT 1'
     );
-    $stmt->execute(['nombre' => $username, 'email' => $username]);
+    $stmt->execute([
+        'nombre' => $username,
+        'email' => $username,
+    ]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (PDOException $exception) {
     error_log('proc_login.php: ' . $exception->getMessage());
-    irA($paginaError);
+    header('Location: ../index.php?error=1');
+    exit;
 }
 
-if (!$user || !$user['password_hash'] || !password_verify($password, $user['password_hash'])) {
-    irA($paginaError);
+if (!$user) {
+    header('Location: ../index.php?error=1');
+    exit;
+}
+if ($user['password_hash'] === null) {
+    header('Location: ../index.php?error=1');
+    exit;
+}
+if (!password_verify($password, $user['password_hash'])) {
+    header('Location: ../index.php?error=1');
+    exit;
 }
 
 session_regenerate_id(true);
@@ -41,5 +67,10 @@ $_SESSION['user_name'] = $user['nombre'];
 $_SESSION['user_full_name'] = $user['nombre'] . ' ' . $user['apellidos'];
 $_SESSION['user_email'] = $user['email'];
 
-$pagina = $user['rol'] === 'alumno' ? 'notas.php' : 'bienvenida.php';
-irA('../' . $pagina);
+if ($user['rol'] === 'alumno') {
+    header('Location: ../notas.php');
+    exit;
+}
+
+header('Location: ../bienvenida.php');
+exit;

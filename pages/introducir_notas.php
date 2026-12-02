@@ -17,8 +17,14 @@ $mensajesError = [
     '3' => 'No hay una promoción actual configurada.',
     '4' => 'No se pudieron guardar las notas. Inténtalo de nuevo.',
 ];
-$codigoError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : '';
-$mensajeError = $mensajesError[$codigoError] ?? '';
+$codigoError = '';
+if (isset($_GET['error']) && is_string($_GET['error'])) {
+    $codigoError = $_GET['error'];
+}
+$mensajeError = '';
+if (isset($mensajesError[$codigoError])) {
+    $mensajeError = $mensajesError[$codigoError];
+}
 $guardado = isset($_GET['ok']) && $_GET['ok'] === '1';
 
 require_once __DIR__ . '/../sql/conexion/conexion.php';
@@ -99,7 +105,17 @@ try {
 
 function e(?string $valor): string
 {
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
+    if ($valor === null) {
+        $valor = '';
+    }
+    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
+}
+
+$nombreUsuario = '';
+if (isset($_SESSION['user_full_name'])) {
+    $nombreUsuario = $_SESSION['user_full_name'];
+} elseif (isset($_SESSION['user_name'])) {
+    $nombreUsuario = $_SESSION['user_name'];
 }
 ?>
 <!DOCTYPE html>
@@ -108,13 +124,13 @@ function e(?string $valor): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Introducir notas</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../assets/img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
+                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
                 <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
             </div>
             <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>
@@ -123,7 +139,7 @@ function e(?string $valor): string
         <div class="main">
             <header class="topbar">
                 <a href="../bienvenida.php">&larr; Volver</a>
-                <span class="user-pill"><?= e($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
+                <span class="user-pill"><?= e($nombreUsuario) ?></span>
             </header>
 
             <div class="page-header">
@@ -150,7 +166,7 @@ function e(?string $valor): string
                         <label class="filters__label" for="asignatura">Asignatura</label>
                         <select class="select" id="asignatura" name="asignatura" required>
                             <?php foreach ($asignaturas as $asignatura): ?>
-                                <option value="<?= (int) $asignatura['id'] ?>" <?= (int) $asignatura['id'] === $asignaturaSeleccionada ? 'selected' : '' ?>>
+                                <option value="<?= (int) $asignatura['id'] ?>" <?php if ((int) $asignatura['id'] === $asignaturaSeleccionada): ?>selected<?php endif; ?>>
                                     <?= e($asignatura['ciclo'] . ' · ' . $asignatura['curso'] . ' · ' . $asignatura['nombre']) ?>
                                 </option>
                             <?php endforeach; ?>
@@ -182,13 +198,13 @@ function e(?string $valor): string
                                         <tbody>
                                             <?php foreach ($alumnos as $alumno): ?>
                                                 <tr>
-                                                    <td class="cell-name" data-label="Alumno"><?= e($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
-                                                    <td data-label="Email"><?= e($alumno['email']) ?></td>
-                                                    <td data-label="Nota (0-10)">
+                                                    <td class="cell-name"><?= e($alumno['apellidos'] . ', ' . $alumno['nombre']) ?></td>
+                                                    <td><?= e($alumno['email']) ?></td>
+                                                    <td>
                                                         <input class="input grade-input" type="number"
                                                                name="notas[<?= (int) $alumno['alumno_id'] ?>]"
                                                                min="0" max="10" step="0.01"
-                                                               value="<?= $alumno['nota'] !== null ? e((string) $alumno['nota']) : '' ?>"
+                                                               value="<?php if ($alumno['nota'] !== null): ?><?= e((string) $alumno['nota']) ?><?php endif; ?>"
                                                                aria-label="Nota de <?= e($alumno['nombre'] . ' ' . $alumno['apellidos']) ?>">
                                                     </td>
                                                 </tr>
