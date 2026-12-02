@@ -1,5 +1,5 @@
 <?php
-include 'includes/funciones.php';
+require_once __DIR__ . '/includes/funciones.php';
 
 session_start();
 
@@ -13,6 +13,9 @@ if ($_SESSION['user_role'] === 'alumno') {
 
 $userName = $_SESSION['user_name'];
 $userRole = $_SESSION['user_role'];
+$mensaje = $_SESSION['flash_ok'] ?? null;
+$error = $_SESSION['flash_error'] ?? null;
+unset($_SESSION['flash_ok'], $_SESSION['flash_error']);
 $mensajesError = [
     '1' => 'La solicitud no es válida. Inténtalo de nuevo.',
     '2' => 'El alumno seleccionado no es válido.',
@@ -20,14 +23,14 @@ $mensajesError = [
 $codigoError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : '';
 $mensajeCodigo = $mensajesError[$codigoError] ?? '';
 
-include 'sql/conexion/conexion.php';
-include 'filtros/consultar_alumnos.php';
+require_once __DIR__ . '/sql/conexion/conexion.php';
+require_once __DIR__ . '/filtros/consultar_alumnos.php';
 
 $tituloPagina = 'Listado de alumnos';
-include 'includes/cabecera.php';
+require_once __DIR__ . '/includes/cabecera.php';
 ?>
     <div class="app">
-        <?php include 'includes/barra.php'; ?>
+        <?php require_once __DIR__ . '/includes/barra.php'; ?>
 
         <div class="main">
             <header class="topbar">
@@ -46,6 +49,12 @@ include 'includes/cabecera.php';
                 </div>
             </div>
 
+            <?php if ($mensaje) { ?>
+                <div class="msg ok" role="status"><?= escapar($mensaje) ?></div>
+            <?php } ?>
+            <?php if ($error) { ?>
+                <div class="msg error" role="alert"><?= escapar($error) ?></div>
+            <?php } ?>
             <?php if ($mensajeCodigo !== '') { ?>
                 <div class="msg error" role="alert"><?= escapar($mensajeCodigo) ?></div>
             <?php } ?>

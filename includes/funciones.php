@@ -12,5 +12,7 @@ function irA(string $pagina): never
 
 function campoFormulario(string $nombre): string
 {
-    return trim((string) filter_input(INPUT_POST, $nombre));
+    $valor = filter_input(INPUT_POST, $nombre);
+
+    return is_string($valor) ? trim($valor) : '';
 }

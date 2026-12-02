@@ -72,13 +72,13 @@ function notaFormateada($nota): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Análisis de resultados</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
     <div class="app">
         <aside class="sidebar">
             <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
+                <img class="sidebar__logo" src="../assets/img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
                 <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
             </div>
             <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>

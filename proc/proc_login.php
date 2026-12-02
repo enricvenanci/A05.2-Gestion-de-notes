@@ -1,5 +1,5 @@
 <?php
-include '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 
 session_start();
 
@@ -9,12 +9,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $paginaError = '../index.php?error=1';
 $username = campoFormulario('username');
-$password = (string) filter_input(INPUT_POST, 'password');
-if ($username === '' || $password === '') {
+$password = filter_input(INPUT_POST, 'password');
+if ($username === '' || !is_string($password) || $password === '') {
     irA($paginaError);
 }
 
-include '../sql/conexion/conexion.php';
+require_once __DIR__ . '/../sql/conexion/conexion.php';
 
 try {
     $stmt = $conn->prepare(
@@ -24,7 +24,7 @@ try {
          LIMIT 1'
     );
     $stmt->execute(['nombre' => $username, 'email' => $username]);
-    $user = $stmt->fetch();
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (PDOException $exception) {
     error_log('proc_login.php: ' . $exception->getMessage());
     irA($paginaError);
@@ -39,6 +39,7 @@ $_SESSION['user_id'] = (int) $user['id'];
 $_SESSION['user_role'] = $user['rol'];
 $_SESSION['user_name'] = $user['nombre'];
 $_SESSION['user_full_name'] = $user['nombre'] . ' ' . $user['apellidos'];
+$_SESSION['user_email'] = $user['email'];
 
 $pagina = $user['rol'] === 'alumno' ? 'notas.php' : 'bienvenida.php';
 irA('../' . $pagina);

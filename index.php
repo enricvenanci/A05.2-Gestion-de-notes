@@ -1,12 +1,12 @@
 <?php
-include 'includes/funciones.php';
+require_once __DIR__ . '/includes/funciones.php';
 
 $error = isset($_GET['error']) && $_GET['error'] === '1'
     ? 'El nombre de usuario o la contraseña no son válidos.'
     : '';
 
 $tituloPagina = 'Iniciar sesión';
-include 'includes/cabecera.php';
+require_once __DIR__ . '/includes/cabecera.php';
 ?>
     <main class="auth-page">
 
@@ -44,6 +44,6 @@ include 'includes/cabecera.php';
         </section>
 
     </main>
-    <script src="assets/javascript/validacion.js?v=<?= filemtime('assets/javascript/validacion.js') ?>"></script>
+    <script src="assets/javascript/validacion.js?v=<?= filemtime(__DIR__ . '/assets/javascript/validacion.js') ?>"></script>
 </body>
 </html>
