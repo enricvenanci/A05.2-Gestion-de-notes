@@ -112,7 +112,7 @@ include '../includes/cabecera.php';
                 <form class="grade-controls" method="get">
                     <div class="filters__field">
                         <label class="filters__label" for="asignatura">Asignatura</label>
-                        <select class="select" id="asignatura" name="asignatura" required>
+                        <select class="select" id="asignatura" name="asignatura">
                             <?php foreach ($asignaturas as $asignatura) { ?>
                                 <option value="<?= (int) $asignatura['id'] ?>" <?= (int) $asignatura['id'] === $asignaturaSeleccionada ? 'selected' : '' ?>>
                                     <?= escapar($asignatura['ciclo'] . ' · ' . $asignatura['curso'] . ' · ' . $asignatura['nombre']) ?>

@@ -23,11 +23,16 @@ if (!isset($_POST['accion'])) {
 
 include '../sql/conexion/conexion.php';
 
-function volverUsuarios(string $mensaje, int $id = 0, bool $correcto = false): never
+function volverUsuarios(string $mensaje, int $id = 0, bool $correcto = false, bool $crear = false): never
 {
     $_SESSION['aviso_usuarios'] = ['mensaje' => $mensaje, 'correcto' => $correcto];
-    $seleccion = $id > 0 ? '?usuario=' . $id : '';
-    irA('../usuarios.php' . $seleccion);
+    if ($crear && !$correcto) {
+        irA('../crear_usuario.php');
+    }
+    if ($id > 0) {
+        irA('../editar_usuario.php?id=' . $id);
+    }
+    irA('../usuarios.php');
 }
 
 $accion = campoFormulario('accion');
@@ -68,13 +73,13 @@ try {
         || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 100
         || !in_array($rol, $roles, true)
     ) {
-        volverUsuarios('Revisa el nombre, los apellidos, el correo y el rol.', $id);
+        volverUsuarios('Revisa el nombre, los apellidos, el correo y el rol.', $id, false, $crear);
     }
 
     $necesitaClave = $crear || $clave !== '';
     $claveValida = is_string($clave) && mb_check_encoding($clave, 'UTF-8') && !str_contains($clave, "\0");
     if (!$claveValida || ($necesitaClave && mb_strlen($clave) < 8)) {
-        volverUsuarios('La contraseña debe tener al menos 8 caracteres válidos.', $id);
+        volverUsuarios('La contraseña debe tener al menos 8 caracteres válidos.', $id, false, $crear);
     }
 
     if ($id === $miId && $rol !== 'admin') {
@@ -110,5 +115,5 @@ try {
 } catch (PDOException $error) {
     error_log($error->getMessage());
     $mensaje = $accion === 'eliminar' ? 'No se pudo eliminar al usuario.' : 'No se pudo guardar al usuario.';
-    volverUsuarios($mensaje, $id);
+    volverUsuarios($mensaje, $id, false, $crear);
 }

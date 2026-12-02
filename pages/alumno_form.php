@@ -58,6 +58,9 @@ include '../includes/cabecera.php';
         <div class="main">
             <header class="topbar">
                 <a class="topbar-link" href="alumnos.php">&larr; Volver a alumnos</a>
+                <?php if ($alumno) { ?>
+                    <a class="topbar-link" href="../editar_usuario.php?id=<?= (int) $alumno['id'] ?>">Modificar rol y datos de usuario</a>
+                <?php } ?>
                 <span class="user-pill"><?= escapar($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
@@ -83,22 +86,22 @@ include '../includes/cabecera.php';
                         <div class="user-form-grid">
                             <div class="field">
                                 <label class="field-label" for="alumno-nombre">Nombre</label>
-                                <input class="input" type="text" id="alumno-nombre" name="nombre" maxlength="50" required value="<?= escapar($alumno['nombre'] ?? '') ?>" onblur="comprobarNombreAlumno(this.id)">
+                                <input class="input" type="text" id="alumno-nombre" name="nombre" maxlength="50" value="<?= escapar($alumno['nombre'] ?? '') ?>" onblur="comprobarNombreAlumno(this.id)">
                                 <span class="field-error" id="error-alumno-nombre"></span>
                             </div>
                             <div class="field">
                                 <label class="field-label" for="alumno-apellidos">Apellidos</label>
-                                <input class="input" type="text" id="alumno-apellidos" name="apellidos" maxlength="100" required value="<?= escapar($alumno['apellidos'] ?? '') ?>" onblur="comprobarNombreAlumno(this.id)">
+                                <input class="input" type="text" id="alumno-apellidos" name="apellidos" maxlength="100" value="<?= escapar($alumno['apellidos'] ?? '') ?>" onblur="comprobarNombreAlumno(this.id)">
                                 <span class="field-error" id="error-alumno-apellidos"></span>
                             </div>
                             <div class="field">
                                 <label class="field-label" for="alumno-email">Correo electrónico</label>
-                                <input class="input" type="email" id="alumno-email" name="email" maxlength="100" required value="<?= escapar($alumno['email'] ?? '') ?>" onblur="comprobarEmailAlumno()">
+                                <input class="input" type="email" id="alumno-email" name="email" maxlength="100" value="<?= escapar($alumno['email'] ?? '') ?>" onblur="comprobarEmailAlumno()">
                                 <span class="field-error" id="error-alumno-email"></span>
                             </div>
                             <div class="field">
                                 <label class="field-label" for="alumno-password"><?= $alumno ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' ?></label>
-                                <input class="input" type="password" id="alumno-password" name="password" minlength="8" <?= $alumno ? '' : 'required' ?> autocomplete="new-password" onblur="comprobarPasswordAlumno()">
+                                <input class="input" type="password" id="alumno-password" name="password" minlength="8" autocomplete="new-password" onblur="comprobarPasswordAlumno()">
                                 <span class="field-error" id="error-alumno-password"></span>
                             </div>
                         </div>

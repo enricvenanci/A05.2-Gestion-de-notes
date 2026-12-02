@@ -39,7 +39,8 @@ function comprobarEmailAlumno() {
 
 function comprobarPasswordAlumno() {
     const campo = document.getElementById('alumno-password');
-    if ((campo.required || campo.value) && campo.value.length < 8) {
+    const accion = document.querySelector('#form-alumno input[name="accion"]').value;
+    if ((accion === 'crear' || campo.value) && campo.value.length < 8) {
         return mostrarError(campo.id, 'La contraseña debe tener al menos 8 caracteres.');
     }
     return mostrarError(campo.id, '');
