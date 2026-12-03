@@ -1,10 +1,17 @@
 <?php
+/**
+ * Genera un enlace de paginación conservando los filtros activos.
+ *
+ * $filtros Parámetros de búsqueda actuales.
+ * devuelve query string con la página solicitada.
+ */
 function enlacePagina(array $filtros, int $pagina): string
 {
     $filtros['pagina'] = $pagina;
     return '?' . http_build_query($filtros);
 }
 
+// Valida y normaliza los parámetros antes de incorporarlos a la consulta.
 $nombre = trim((string) filter_input(INPUT_GET, 'nombre'));
 $nombre = mb_substr($nombre, 0, 100);
 
@@ -51,6 +58,7 @@ if ($promocionSeleccionada === false || $promocionSeleccionada < 0) {
     $promocionSeleccionada = $promocionActual;
 }
 
+// Cada filtro añade una condición preparada para mantener seguros sus valores.
 $condiciones = ["u.rol = 'alumno'"];
 $parametros = [];
 
@@ -86,6 +94,8 @@ $totalPaginas = max(1, (int) ceil($totalAlumnos / $porPagina));
 $paginaActual = min($paginaSolicitada, $totalPaginas);
 $offset = ($paginaActual - 1) * $porPagina;
 
+// Estos valores se usan tanto para mantener la búsqueda al paginar como para
+// calcular el segmento de resultados que debe mostrarse.
 $parametrosPaginacion = [
     'curso' => $cursoSeleccionado,
     'ciclo' => $cicloSeleccionado,

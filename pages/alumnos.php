@@ -4,10 +4,12 @@ include '../includes/funciones.php';
 session_start();
 $rutaInicio = '../';
 
+// La gestión de cuentas de alumno está reservada a administradores.
 if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
     exit('Acceso denegado.');
 }
 
+// Se reutiliza el token de sesión para proteger los formularios de alta y borrado.
 if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['comprobacion_formulario'])) {
     $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
@@ -27,6 +29,7 @@ $estado = isset($_GET['estado']) && is_string($_GET['estado']) ? $_GET['estado']
 $mensaje = $estados[$estado] ?? '';
 
 try {
+    // Agrupa las asignaturas de cada alumno para mostrar una fila por cuenta.
     $alumnos = $conn->query(
         "SELECT u.id, u.nombre, u.apellidos, u.email,
                 GROUP_CONCAT(DISTINCT a.nombre ORDER BY a.nombre SEPARATOR ', ') AS asignaturas

@@ -3,6 +3,8 @@ include 'includes/funciones.php';
 
 session_start();
 
+// Solo las sesiones autenticadas pueden consultar el listado; los alumnos
+// acceden directamente a su página de notas.
 if (!isset($_SESSION['user_id'], $_SESSION['user_role'], $_SESSION['user_name'])) {
     irA('index.php');
 }
@@ -21,6 +23,8 @@ $codigoError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error
 $mensajeCodigo = $mensajesError[$codigoError] ?? '';
 
 include 'sql/conexion/conexion.php';
+// Este include prepara los filtros, el listado y los valores de paginación
+// que utiliza la plantilla de abajo.
 include 'filtros/consultar_alumnos.php';
 
 $tituloPagina = 'Listado de alumnos';
@@ -166,6 +170,7 @@ include 'includes/cabecera.php';
 
                 <?php if ($totalPaginas > 1) { ?>
                     <?php
+                    // Muestra una ventana de hasta cinco páginas alrededor de la actual.
                     $inicioPagina = max(1, $paginaActual - 2);
                     $finPagina = min($totalPaginas, $inicioPagina + 4);
                     $inicioPagina = max(1, $finPagina - 4);

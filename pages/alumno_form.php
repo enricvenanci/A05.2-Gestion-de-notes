@@ -19,6 +19,7 @@ $matriculas = [];
 $alumnoId = (int) filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 try {
+    // Las nuevas matrículas se crean siempre para la promoción marcada como actual.
     $promocion = $conn->query('SELECT id, nombre FROM promociones WHERE actual = 1 LIMIT 1')->fetch();
 
     $asignaturas = $conn->query(
@@ -29,6 +30,8 @@ try {
          ORDER BY c.nombre, n.id, a.nombre'
     )->fetchAll();
 
+    // Si hay ID, se carga el alumno y las matrículas de la promoción actual
+    // para rellenar el formulario de edición.
     if ($alumnoId > 0) {
         $consulta = $conn->prepare("SELECT id, nombre, apellidos, email FROM usuaris WHERE id = ? AND rol = 'alumno'");
         $consulta->execute([$alumnoId]);

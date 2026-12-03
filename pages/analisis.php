@@ -11,6 +11,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role
 include '../sql/conexion/conexion.php';
 
 try {
+    // Calcula la media por asignatura usando únicamente calificaciones registradas.
     $medias = $conn->query(
         'SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso,
                 AVG(m.nota) AS media
@@ -35,10 +36,12 @@ try {
     $materiaMasAlta = null;
     $mejores = [];
     foreach ($medias as $materia) {
+        // Si hay empate en la media, prevalece la primera materia del orden SQL.
         if ($materiaMasAlta === null || (float) $materia['media'] > (float) $materiaMasAlta['media']) {
             $materiaMasAlta = $materia;
         }
 
+        // El orden por nota y por ID elige de forma estable al mejor alumno en caso de empate.
         $mejorStmt->execute([$materia['id']]);
         $mejor = $mejorStmt->fetch();
         if ($mejor) {
@@ -51,6 +54,7 @@ try {
     exit('No se pudo realizar el análisis.');
 }
 
+/** Presenta una calificación con dos decimales y coma decimal. */
 function notaFormateada(float $nota): string
 {
     return number_format((float) $nota, 2, ',', '');

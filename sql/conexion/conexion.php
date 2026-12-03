@@ -5,6 +5,7 @@ $dbUsername = 'root';
 $dbPassword = '';
 
 try {
+    // Las consultas fallidas lanzan excepciones y los resultados se devuelven como arrays asociativos.
     $conn = new PDO(
         "mysql:host=$host;dbname=$database;charset=utf8mb4",
         $dbUsername,

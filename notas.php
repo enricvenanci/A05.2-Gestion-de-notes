@@ -10,6 +10,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role'])) {
 $rol = $_SESSION['user_role'];
 $idAlumno = (int) $_SESSION['user_id'];
 if ($rol !== 'alumno') {
+    // El personal debe indicar qué alumno consulta; los alumnos solo ven su propia ficha.
     if (!in_array($rol, ['admin', 'profesor', 'educador', 'secretaria'], true) || !is_string($_GET['idAlumno'] ?? null)) {
         irA('bienvenida.php');
     }
@@ -51,6 +52,7 @@ try {
 
 $suma = 0.0;
 $evaluadas = 0;
+// Las matrículas sin nota no participan en el cálculo de la media.
 foreach ($matriculas as $matricula) {
     if ($matricula['nota'] !== null) {
         $suma += (float) $matricula['nota'];

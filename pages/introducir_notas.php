@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role
     irA('../index.php?error=1');
 }
 
+// El formulario de calificaciones usa un token ligado a la sesión del profesor.
 if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['comprobacion_formulario'])) {
     $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
@@ -25,6 +26,7 @@ $guardado = isset($_GET['ok']) && $_GET['ok'] === '1';
 include '../sql/conexion/conexion.php';
 
 try {
+    // La lista de asignaturas se limita a las que tiene asignadas este profesor.
     $consulta = $conn->prepare(
         "SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso
          FROM asignatura_profesor ap
@@ -57,6 +59,7 @@ try {
     $promocionActual = null;
     $alumnos = [];
     if ($asignaturaActual !== null) {
+        // Solo se editan las matrículas de la promoción actualmente activa.
         $promocionActual = $conn->query('SELECT id, nombre FROM promociones WHERE actual = 1 LIMIT 1')->fetch();
 
         if ($promocionActual) {

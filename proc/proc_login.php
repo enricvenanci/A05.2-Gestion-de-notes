@@ -3,6 +3,7 @@ include '../includes/funciones.php';
 
 session_start();
 
+// El inicio de sesión solo acepta envíos POST del formulario.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     irA('../index.php');
 }
@@ -17,6 +18,7 @@ if ($username === '' || $password === '') {
 include '../sql/conexion/conexion.php';
 
 try {
+    // El mismo valor puede coincidir con el nombre de usuario o con el correo.
     $stmt = $conn->prepare(
         'SELECT id, nombre, apellidos, email, password_hash, rol
          FROM usuaris
@@ -34,6 +36,7 @@ if (!$user || !$user['password_hash'] || !password_verify($password, $user['pass
     irA($paginaError);
 }
 
+// Renueva el identificador de sesión antes de guardar la identidad autenticada.
 session_regenerate_id(true);
 $_SESSION['user_id'] = (int) $user['id'];
 $_SESSION['user_role'] = $user['rol'];

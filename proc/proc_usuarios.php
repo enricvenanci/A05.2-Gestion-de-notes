@@ -7,6 +7,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'admin') {
     exit('Solo los administradores pueden gestionar usuarios.');
 }
 
+// Evita aceptar operaciones enviadas desde formularios ajenos a esta sesión.
 if (
     !isset($_POST['comprobacion_formulario'], $_SESSION['comprobacion_formulario'])
     || !is_string($_POST['comprobacion_formulario'])
@@ -23,6 +24,7 @@ if (!isset($_POST['accion'])) {
 
 include '../sql/conexion/conexion.php';
 
+/** Guarda un aviso de resultado y redirige a la pantalla de usuario adecuada. */
 function volverUsuarios(string $mensaje, int $id = 0, bool $correcto = false, bool $crear = false): never
 {
     $_SESSION['aviso_usuarios'] = ['mensaje' => $mensaje, 'correcto' => $correcto];
@@ -82,10 +84,12 @@ try {
         volverUsuarios('La contraseña debe tener al menos 8 caracteres válidos.', $id, false, $crear);
     }
 
+    // Evita que el administrador pierda su propio acceso por un cambio de rol.
     if ($id === $miId && $rol !== 'admin') {
         volverUsuarios('No puedes quitarte el rol de administrador.', $id);
     }
 
+    // Guarda contraseñas solo como hash; null conserva la contraseña actual al editar.
     $claveGuardada = $clave === '' ? null : password_hash($clave, PASSWORD_DEFAULT);
     if ($crear) {
         $consulta = $conn->prepare('INSERT INTO usuaris (nombre, apellidos, email, rol, password_hash) VALUES (?, ?, ?, ?, ?)');

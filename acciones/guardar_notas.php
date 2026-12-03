@@ -7,6 +7,7 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'profesor
     irA('../index.php?error=1');
 }
 
+// El formulario solo puede guardar cambios si conserva el token asociado a la sesión.
 if (
     !isset($_POST['comprobacion_formulario'], $_SESSION['comprobacion_formulario'])
     || !is_string($_POST['comprobacion_formulario'])
@@ -17,6 +18,7 @@ if (
     exit('Solicitud no válida.');
 }
 
+/** Vuelve al formulario mostrando un código de error y, si procede, la asignatura. */
 function volverANotas(int $codigo, int $asignatura = 0): never
 {
     $url = '../pages/introducir_notas.php?error=' . $codigo;
@@ -35,6 +37,7 @@ if ($asignaturaId < 1 || !is_array($notas) || !$notas) {
 include '../sql/conexion/conexion.php';
 
 try {
+    // Comprueba en el servidor que la asignatura pertenece al profesor autenticado.
     $consulta = $conn->prepare(
         "SELECT ap.asignatura_id FROM asignatura_profesor ap
          INNER JOIN usuaris u ON u.id = ap.profesor_id
@@ -58,6 +61,7 @@ try {
     $consulta->execute([$asignaturaId, $promocionId]);
     $matriculas = $consulta->fetchAll(PDO::FETCH_KEY_PAIR);
 
+    // Solo se aceptan notas para matrículas de alumnos de la promoción actual.
     $notasValidadas = [];
     foreach ($notas as $alumnoId => $nota) {
         $alumnoId = filter_var($alumnoId, FILTER_VALIDATE_INT);
@@ -73,6 +77,7 @@ try {
         $notasValidadas[$matriculas[$alumnoId]] = $nota === '' ? null : $nota;
     }
 
+    // Todas las notas se guardan juntas para evitar actualizaciones parciales.
     $conn->beginTransaction();
     $consulta = $conn->prepare('UPDATE matriculas SET nota = ? WHERE id = ?');
     foreach ($notasValidadas as $matriculaId => $nota) {

@@ -11,6 +11,7 @@ if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['compro
     $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
 
+// Valida el ID antes de consultar la cuenta solicitada.
 $usuarioId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if ($usuarioId === false || $usuarioId === null || $usuarioId < 1) {
     $_SESSION['aviso_usuarios'] = ['mensaje' => 'El usuario seleccionado no existe.', 'correcto' => false];
@@ -40,6 +41,7 @@ $roles = [
     'secretaria' => 'Secretaría',
     'admin' => 'Administrador',
 ];
+// Recupera y consume el aviso enviado por el controlador tras una operación.
 $aviso = null;
 if (isset($_SESSION['aviso_usuarios'])) {
     $aviso = $_SESSION['aviso_usuarios'];

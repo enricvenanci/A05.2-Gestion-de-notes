@@ -20,6 +20,7 @@ $roles = [
     'secretaria' => 'Secretaría',
     'admin' => 'Administrador',
 ];
+// El aviso se consume aquí para que solo aparezca tras la redirección de una operación.
 $aviso = null;
 if (isset($_SESSION['aviso_usuarios'])) {
     $aviso = $_SESSION['aviso_usuarios'];
@@ -27,6 +28,7 @@ if (isset($_SESSION['aviso_usuarios'])) {
 unset($_SESSION['aviso_usuarios']);
 
 try {
+    // Las asignaturas se agregan solo desde las matrículas de la promoción actual.
     $usuarios = $conn->query(
         "SELECT u.id, u.nombre, u.apellidos, u.email, u.rol,
                 GROUP_CONCAT(DISTINCT a.nombre ORDER BY a.nombre SEPARATOR ', ') AS asignaturas
@@ -136,6 +138,7 @@ include 'includes/cabecera.php';
                                                     <a class="btn-outline" href="editar_usuario.php?id=<?= (int) $usuario['id'] ?>">Modificar</a>
                                                 <?php } ?>
 
+                                                <?php // Se ocultan las acciones destructivas sobre la cuenta de la sesión actual. ?>
                                                 <?php if ((int) $usuario['id'] !== (int) $_SESSION['user_id']) { ?>
                                                     <?php if ($usuario['rol'] === 'alumno') { ?>
                                                         <form class="table-action-form" method="post" action="proc/proc_alumnos.php">

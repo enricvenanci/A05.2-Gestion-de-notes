@@ -7,6 +7,7 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'admin') 
     exit('Solo los administradores pueden gestionar alumnos.');
 }
 
+// Rechaza formularios que no procedan de una sesión con un token vigente.
 if (
     !isset($_POST['comprobacion_formulario'], $_SESSION['comprobacion_formulario'])
     || !is_string($_POST['comprobacion_formulario'])
@@ -17,11 +18,13 @@ if (
     exit('Solicitud no válida.');
 }
 
+/** Regresa al listado con el resultado de la operación. */
 function volverAlumnos(string $estado): never
 {
     irA('../pages/alumnos.php?estado=' . $estado);
 }
 
+/** Bloquea y verifica que el registro siga siendo un alumno antes de editarlo o borrarlo. */
 function comprobarAlumno(PDO $conn, int $alumnoId): void
 {
     $consulta = $conn->prepare("SELECT id FROM usuaris WHERE id = ? AND rol = 'alumno' FOR UPDATE");
@@ -36,6 +39,7 @@ $accion = campoFormulario('accion');
 $crear = $accion === 'crear';
 $alumnoId = (int) filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
+// Limita las operaciones aceptadas y exige un identificador en las acciones existentes.
 if (!in_array($accion, ['crear', 'actualizar', 'eliminar'], true) || (!$crear && $alumnoId < 1)) {
     volverAlumnos('datos_invalidos');
 }
@@ -86,6 +90,7 @@ try {
     $seleccionadas = array_unique($seleccionadas);
     $hash = $clave === '' ? null : password_hash($clave, PASSWORD_DEFAULT);
 
+    // La cuenta y sus matrículas se modifican en una única transacción.
     $conn->beginTransaction();
 
     if ($crear) {

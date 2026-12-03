@@ -7,6 +7,7 @@ if (empty($_SESSION['user_id']) || !isset($_SESSION['user_role']) || $_SESSION['
     exit('Solo los administradores pueden gestionar usuarios.');
 }
 
+// El token se conserva entre formularios para validar las operaciones POST.
 if (!isset($_SESSION['comprobacion_formulario']) || !is_string($_SESSION['comprobacion_formulario'])) {
     $_SESSION['comprobacion_formulario'] = bin2hex(random_bytes(32));
 }
@@ -18,6 +19,7 @@ $roles = [
     'secretaria' => 'Secretaría',
     'admin' => 'Administrador',
 ];
+// Los avisos se guardan en sesión durante la redirección y se muestran una sola vez.
 $aviso = null;
 if (isset($_SESSION['aviso_usuarios'])) {
     $aviso = $_SESSION['aviso_usuarios'];
