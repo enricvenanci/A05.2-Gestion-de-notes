@@ -1,15 +1,18 @@
 <?php
+include '../includes/funciones.php';
+
 session_start();
+$rutaInicio = '../';
 
 if (!isset($_SESSION['user_id'], $_SESSION['user_role']) || $_SESSION['user_role'] === 'alumno') {
-    header('Location: ../index.php');
-    exit;
+    irA('../index.php');
 }
 
-require_once __DIR__ . '/../sql/conexion/conexion.php';
+include '../sql/conexion/conexion.php';
 
 try {
-    $mediasStmt = $conn->query(
+    // Calcula la media por asignatura usando únicamente calificaciones registradas.
+    $medias = $conn->query(
         'SELECT a.id, a.nombre, c.nombre AS ciclo, n.nombre AS curso,
                 AVG(m.nota) AS media
          FROM matriculas m
@@ -19,32 +22,28 @@ try {
          WHERE m.nota IS NOT NULL
          GROUP BY a.id, a.nombre, c.nombre, n.nombre
          ORDER BY c.nombre, n.id, a.nombre'
+    )->fetchAll();
+
+    $mejorStmt = $conn->prepare(
+        'SELECT u.nombre, u.apellidos, m.nota
+         FROM matriculas m
+         INNER JOIN usuaris u ON u.id = m.alumno_id
+         WHERE m.asignatura_id = ? AND m.nota IS NOT NULL
+         ORDER BY m.nota DESC, u.id ASC
+         LIMIT 1'
     );
-    $medias = $mediasStmt->fetchAll(PDO::FETCH_ASSOC);
 
     $materiaMasAlta = null;
-    foreach ($medias as $materia) {
-        if (
-            $materiaMasAlta === null
-            || (float) $materia['media'] > (float) $materiaMasAlta['media']
-        ) {
-            $materiaMasAlta = $materia;
-        }
-    }
-
     $mejores = [];
     foreach ($medias as $materia) {
-        $mejorStmt = $conn->prepare(
-            'SELECT u.id, u.nombre, u.apellidos, m.nota
-             FROM matriculas m
-             INNER JOIN usuaris u ON u.id = m.alumno_id
-             WHERE m.asignatura_id = :asignatura
-               AND m.nota IS NOT NULL
-             ORDER BY m.nota DESC, u.id ASC
-             LIMIT 1'
-        );
-        $mejorStmt->execute(['asignatura' => (int) $materia['id']]);
-        $mejor = $mejorStmt->fetch(PDO::FETCH_ASSOC);
+        // Si hay empate en la media, prevalece la primera materia del orden SQL.
+        if ($materiaMasAlta === null || (float) $materia['media'] > (float) $materiaMasAlta['media']) {
+            $materiaMasAlta = $materia;
+        }
+
+        // El orden por nota y por ID elige de forma estable al mejor alumno en caso de empate.
+        $mejorStmt->execute([$materia['id']]);
+        $mejor = $mejorStmt->fetch();
         if ($mejor) {
             $mejor['asignatura'] = $materia['nombre'];
             $mejores[] = $mejor;
@@ -52,42 +51,25 @@ try {
     }
 } catch (PDOException $exception) {
     error_log('pages/analisis.php: ' . $exception->getMessage());
-    http_response_code(500);
     exit('No se pudo realizar el análisis.');
 }
 
-function eAnalisis(?string $valor): string
-{
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
-}
-
-function notaFormateada($nota): string
+/** Presenta una calificación con dos decimales y coma decimal. */
+function notaFormateada(float $nota): string
 {
     return number_format((float) $nota, 2, ',', '');
 }
+
+$tituloPagina = 'Análisis de resultados';
+include '../includes/cabecera.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Análisis de resultados</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
     <div class="app">
-        <aside class="sidebar">
-            <div class="sidebar__brand">
-                <img class="sidebar__logo" src="../img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
-                <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
-            </div>
-            <a class="sidebar__logout" href="../logout.php">Cerrar sesión</a>
-        </aside>
+        <?php include '../includes/barra.php'; ?>
 
         <div class="main">
             <header class="topbar">
-                <a href="../bienvenida.php">&larr; Volver al listado</a>
-                <span class="user-pill"><?= eAnalisis($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
+                <a class="topbar-link" href="../bienvenida.php">&larr; Volver al listado</a>
+                <span class="user-pill"><?= escapar($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
             <div class="page-header">
@@ -98,72 +80,72 @@ function notaFormateada($nota): string
                 </div>
             </div>
 
-            <?php if ($materiaMasAlta): ?>
-                <section class="card" style="margin-bottom: 18px;">
+            <?php if ($materiaMasAlta) { ?>
+                <section class="card analysis-card">
                     <div class="card__head"><span>Materia con nota media más alta</span></div>
-                    <p class="pagination-summary" style="text-align: left; font-size: 14px;">
-                        <?= eAnalisis($materiaMasAlta['nombre']) ?> —
+                    <p class="pagination-summary analysis-summary">
+                        <?= escapar($materiaMasAlta['nombre']) ?> —
                         <?= notaFormateada($materiaMasAlta['media']) ?>
                     </p>
                 </section>
-            <?php endif; ?>
+            <?php } ?>
 
-            <section class="card" style="margin-bottom: 18px;">
+            <section class="card analysis-card">
                 <div class="card__head"><span>Nota media por materia</span></div>
-                <?php if (!$medias): ?>
+                <?php if (!$medias) { ?>
                     <p class="empty">Todavía no hay notas registradas.</p>
-                <?php else: ?>
+                <?php } else { ?>
                     <div class="table-wrap">
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Ciclo</th>
-                                    <th>Curso</th>
-                                    <th>Materia</th>
-                                    <th>Media</th>
+                                    <th class="table-heading">Ciclo</th>
+                                    <th class="table-heading">Curso</th>
+                                    <th class="table-heading">Materia</th>
+                                    <th class="table-heading">Media</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($medias as $materia): ?>
-                                    <tr>
-                                        <td><?= eAnalisis($materia['ciclo']) ?></td>
-                                        <td><?= eAnalisis($materia['curso']) ?></td>
-                                        <td class="cell-name"><?= eAnalisis($materia['nombre']) ?></td>
-                                        <td><?= notaFormateada($materia['media']) ?></td>
+                                <?php foreach ($medias as $materia) { ?>
+                                    <tr class="table-row">
+                                        <td class="table-cell" data-label="Ciclo"><?= escapar($materia['ciclo']) ?></td>
+                                        <td class="table-cell" data-label="Curso"><?= escapar($materia['curso']) ?></td>
+                                        <td class="table-cell cell-name"><?= escapar($materia['nombre']) ?></td>
+                                        <td class="table-cell" data-label="Media"><?= notaFormateada($materia['media']) ?></td>
                                     </tr>
-                                <?php endforeach; ?>
+                                <?php } ?>
                             </tbody>
                         </table>
                     </div>
-                <?php endif; ?>
+                <?php } ?>
             </section>
 
             <section class="card">
                 <div class="card__head"><span>Mejor alumno por materia</span></div>
-                <?php if (!$mejores): ?>
+                <?php if (!$mejores) { ?>
                     <p class="empty">Todavía no hay alumnos con notas.</p>
-                <?php else: ?>
+                <?php } else { ?>
                     <div class="table-wrap">
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Materia</th>
-                                    <th>Alumno</th>
-                                    <th>Nota</th>
+                                    <th class="table-heading">Materia</th>
+                                    <th class="table-heading">Alumno</th>
+                                    <th class="table-heading">Nota</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($mejores as $mejor): ?>
-                                    <tr>
-                                        <td class="cell-name"><?= eAnalisis($mejor['asignatura']) ?></td>
-                                        <td><?= eAnalisis($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
-                                        <td><?= notaFormateada($mejor['nota']) ?></td>
+                                <?php foreach ($mejores as $mejor) { ?>
+                                    <tr class="table-row">
+                                        <td class="table-cell cell-name"><?= escapar($mejor['asignatura']) ?></td>
+                                        <td class="table-cell" data-label="Alumno"><?= escapar($mejor['apellidos'] . ', ' . $mejor['nombre']) ?></td>
+                                        <td class="table-cell" data-label="Nota"><?= notaFormateada($mejor['nota']) ?></td>
                                     </tr>
-                                <?php endforeach; ?>
+                                <?php } ?>
                             </tbody>
                         </table>
                     </div>
-                <?php endif; ?>
+                <?php } ?>
             </section>
         </div>
     </div>

@@ -1,69 +1,48 @@
 <?php
-$nombre = isset($_GET['nombre']) && is_string($_GET['nombre'])
-    ? trim($_GET['nombre'])
-    : '';
+/**
+ * Genera un enlace de paginación conservando los filtros activos.
+ *
+ * $filtros Parámetros de búsqueda actuales.
+ * devuelve query string con la página solicitada.
+ */
+function enlacePagina(array $filtros, int $pagina): string
+{
+    $filtros['pagina'] = $pagina;
+    return '?' . http_build_query($filtros);
+}
+
+// Valida y normaliza los parámetros antes de incorporarlos a la consulta.
+$nombre = trim((string) filter_input(INPUT_GET, 'nombre'));
 $nombre = mb_substr($nombre, 0, 100);
 
 $opcionesPorPagina = [5, 10, 25, 50];
-$porPagina = 10;
-if (isset($_GET['por_pagina'])) {
-    if (is_string($_GET['por_pagina'])) {
-        $valorPorPagina = filter_var($_GET['por_pagina'], FILTER_VALIDATE_INT);
-        if ($valorPorPagina !== false && in_array($valorPorPagina, $opcionesPorPagina, true)) {
-            $porPagina = $valorPorPagina;
-        } else {
-            $filterError = 'La cantidad de resultados por página no es válida.';
-        }
-    } else {
-        $filterError = 'La cantidad de resultados por página no es válida.';
-    }
+$porPagina = filter_input(INPUT_GET, 'por_pagina', FILTER_VALIDATE_INT) ?? 10;
+if (!in_array($porPagina, $opcionesPorPagina, true)) {
+    $filterError = 'La cantidad de resultados por página no es válida.';
+    $porPagina = 10;
 }
 
-$paginaSolicitada = 1;
-if (isset($_GET['pagina'])) {
-    if (is_string($_GET['pagina'])) {
-        $valorPagina = filter_var($_GET['pagina'], FILTER_VALIDATE_INT);
-        if ($valorPagina !== false && $valorPagina > 0) {
-            $paginaSolicitada = $valorPagina;
-        } else {
-            $filterError = 'El número de página no es válido.';
-        }
-    } else {
-        $filterError = 'El número de página no es válido.';
-    }
+$paginaSolicitada = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?? 1;
+if ($paginaSolicitada < 1) {
+    $filterError = 'El número de página no es válido.';
+    $paginaSolicitada = 1;
 }
 
-$cicloSeleccionado = 0;
-if (isset($_GET['ciclo']) && is_string($_GET['ciclo'])) {
-    $valorCiclo = filter_var($_GET['ciclo'], FILTER_VALIDATE_INT);
-    if ($valorCiclo !== false && $valorCiclo >= 0) {
-        $cicloSeleccionado = $valorCiclo;
-    } else {
-        $filterError = 'El filtro de ciclo no es válido.';
-    }
+$cicloSeleccionado = filter_input(INPUT_GET, 'ciclo', FILTER_VALIDATE_INT) ?? 0;
+if ($cicloSeleccionado === false || $cicloSeleccionado < 0) {
+    $filterError = 'El filtro de ciclo no es válido.';
+    $cicloSeleccionado = 0;
 }
 
-$cursoSeleccionado = 0;
-if (isset($_GET['curso']) && is_string($_GET['curso'])) {
-    $valorCurso = filter_var($_GET['curso'], FILTER_VALIDATE_INT);
-    if ($valorCurso !== false && $valorCurso >= 0) {
-        $cursoSeleccionado = $valorCurso;
-    } else {
-        $filterError = 'El filtro de curso no es válido.';
-    }
+$cursoSeleccionado = filter_input(INPUT_GET, 'curso', FILTER_VALIDATE_INT) ?? 0;
+if ($cursoSeleccionado === false || $cursoSeleccionado < 0) {
+    $filterError = 'El filtro de curso no es válido.';
+    $cursoSeleccionado = 0;
 }
 
-$ciclosStmt = $conn->prepare('SELECT id, nombre FROM ciclos ORDER BY nombre');
-$ciclosStmt->execute();
-$ciclos = $ciclosStmt->fetchAll(PDO::FETCH_ASSOC);
-
-$cursosStmt = $conn->prepare('SELECT id, nombre FROM niveles ORDER BY id');
-$cursosStmt->execute();
-$cursos = $cursosStmt->fetchAll(PDO::FETCH_ASSOC);
-
-$promocionesStmt = $conn->prepare('SELECT id, nombre, actual FROM promociones ORDER BY id DESC');
-$promocionesStmt->execute();
-$promociones = $promocionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$ciclos = $conn->query('SELECT id, nombre FROM ciclos ORDER BY nombre')->fetchAll();
+$cursos = $conn->query('SELECT id, nombre FROM niveles ORDER BY id')->fetchAll();
+$promociones = $conn->query('SELECT id, nombre, actual FROM promociones ORDER BY id DESC')->fetchAll();
 
 $promocionActual = 0;
 foreach ($promociones as $promocion) {
@@ -73,16 +52,13 @@ foreach ($promociones as $promocion) {
     }
 }
 
-$promocionSeleccionada = $promocionActual;
-if (isset($_GET['promocion']) && is_string($_GET['promocion'])) {
-    $valorPromocion = filter_var($_GET['promocion'], FILTER_VALIDATE_INT);
-    if ($valorPromocion !== false && $valorPromocion >= 0) {
-        $promocionSeleccionada = $valorPromocion;
-    } else {
-        $filterError = 'El filtro de promoción no es válido.';
-    }
+$promocionSeleccionada = filter_input(INPUT_GET, 'promocion', FILTER_VALIDATE_INT) ?? $promocionActual;
+if ($promocionSeleccionada === false || $promocionSeleccionada < 0) {
+    $filterError = 'El filtro de promoción no es válido.';
+    $promocionSeleccionada = $promocionActual;
 }
 
+// Cada filtro añade una condición preparada para mantener seguros sus valores.
 $condiciones = ["u.rol = 'alumno'"];
 $parametros = [];
 
@@ -118,6 +94,8 @@ $totalPaginas = max(1, (int) ceil($totalAlumnos / $porPagina));
 $paginaActual = min($paginaSolicitada, $totalPaginas);
 $offset = ($paginaActual - 1) * $porPagina;
 
+// Estos valores se usan tanto para mantener la búsqueda al paginar como para
+// calcular el segmento de resultados que debe mostrarse.
 $parametrosPaginacion = [
     'curso' => $cursoSeleccionado,
     'ciclo' => $cicloSeleccionado,
@@ -134,18 +112,9 @@ $sql = 'SELECT u.id, u.nombre, u.apellidos, u.email,
                GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ", ") AS promocion
         ' . $fromSql . '
         GROUP BY u.id, u.nombre, u.apellidos, u.email
-        ORDER BY u.apellidos, u.nombre
-        LIMIT :limite OFFSET :offset';
+        ORDER BY u.apellidos, u.nombre';
 
-$alumnosStmt = $conn->prepare($sql);
-foreach ($parametros as $nombreParametro => $valorParametro) {
-    $alumnosStmt->bindValue(
-        ':' . $nombreParametro,
-        $valorParametro,
-        is_int($valorParametro) ? PDO::PARAM_INT : PDO::PARAM_STR
-    );
-}
-$alumnosStmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);
-$alumnosStmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-$alumnosStmt->execute();
-$alumnos = $alumnosStmt->fetchAll(PDO::FETCH_ASSOC);
+// El límite y el salto son números calculados a partir de la página.
+$alumnosStmt = $conn->prepare($sql . " LIMIT $porPagina OFFSET $offset");
+$alumnosStmt->execute($parametros);
+$alumnos = $alumnosStmt->fetchAll();

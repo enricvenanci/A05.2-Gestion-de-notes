@@ -1,7 +1,9 @@
+-- Este script reinicia la base de datos completa; úsalo solo para una instalación limpia.
 DROP DATABASE IF EXISTS gestio_notes;
 CREATE DATABASE gestio_notes CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE gestio_notes;
 
+-- Todas las cuentas comparten tabla; el rol determina las funciones disponibles.
 CREATE TABLE usuaris (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL,
@@ -12,6 +14,7 @@ CREATE TABLE usuaris (
     INDEX idx_usuaris_rol_apellidos (rol, apellidos)
 ) ENGINE=InnoDB;
 
+-- Catálogos académicos usados por las asignaturas y sus matrículas.
 CREATE TABLE ciclos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL UNIQUE
@@ -28,6 +31,7 @@ CREATE TABLE promociones (
     actual TINYINT(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
+-- Cada asignatura pertenece a un ciclo y a un nivel.
 CREATE TABLE asignaturas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ciclo_id INT NOT NULL,
@@ -40,6 +44,7 @@ CREATE TABLE asignaturas (
         FOREIGN KEY (nivel_id) REFERENCES niveles(id)
 ) ENGINE=InnoDB;
 
+-- Relaciona los profesores con las asignaturas que pueden evaluar.
 CREATE TABLE asignatura_profesor (
     asignatura_id INT NOT NULL,
     profesor_id INT NOT NULL,
@@ -50,6 +55,8 @@ CREATE TABLE asignatura_profesor (
         FOREIGN KEY (profesor_id) REFERENCES usuaris(id) 
 ) ENGINE=InnoDB;
 
+-- Una matrícula vincula alumno, asignatura y promoción; la nota es opcional
+-- hasta que se evalúa y está limitada al rango de 0 a 10.
 CREATE TABLE matriculas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     alumno_id INT NOT NULL,
@@ -70,6 +77,7 @@ CREATE TABLE matriculas (
         FOREIGN KEY (promocion_id) REFERENCES promociones(id)
 ) ENGINE=InnoDB;
 
+-- Registros de ejemplo para probar usuarios, asignaturas y calificaciones.
 INSERT INTO usuaris (id, nombre, apellidos, email, password_hash, rol) VALUES
 (1, 'Usuario', 'Prueba', 'usuario.prueba@example.com',
  '$2y$12$FYUWv/gl6sqqh1ugCZXSaueGIiu1GRX6OGP2/4IKih8Dqaf4430Qi', 'admin'),

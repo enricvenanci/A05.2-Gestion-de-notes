@@ -1,44 +1,35 @@
 <?php
+include 'includes/funciones.php';
+
 session_start();
 
 if (!isset($_SESSION['user_id'], $_SESSION['user_role'])) {
-    header('Location: index.php');
-    exit;
+    irA('index.php');
 }
 
 $rol = $_SESSION['user_role'];
-if ($rol === 'alumno') {
-    $idAlumno = (int) $_SESSION['user_id'];
-} elseif (
-    in_array($rol, ['admin', 'profesor', 'educador', 'secretaria'], true)
-    && isset($_GET['idAlumno'])
-    && is_string($_GET['idAlumno'])
-) {
-    $idAlumno = filter_var($_GET['idAlumno'], FILTER_VALIDATE_INT);
-    if ($idAlumno === false || $idAlumno <= 0) {
-        header('Location: bienvenida.php?error=2');
-        exit;
+$idAlumno = (int) $_SESSION['user_id'];
+if ($rol !== 'alumno') {
+    // El personal debe indicar qué alumno consulta; los alumnos solo ven su propia ficha.
+    if (!in_array($rol, ['admin', 'profesor', 'educador', 'secretaria'], true) || !is_string($_GET['idAlumno'] ?? null)) {
+        irA('bienvenida.php');
     }
-} else {
-    header('Location: bienvenida.php');
-    exit;
+
+    $idAlumno = (int) filter_input(INPUT_GET, 'idAlumno', FILTER_VALIDATE_INT);
+    if ($idAlumno < 1) {
+        irA('bienvenida.php?error=2');
+    }
 }
 
-require_once __DIR__ . '/sql/conexion/conexion.php';
+include 'sql/conexion/conexion.php';
 
 try {
-    $alumnoStmt = $conn->prepare(
-        'SELECT id, nombre, apellidos
-         FROM usuaris
-         WHERE id = :id AND rol = :rol
-         LIMIT 1'
-    );
-    $alumnoStmt->execute(['id' => $idAlumno, 'rol' => 'alumno']);
-    $alumno = $alumnoStmt->fetch(PDO::FETCH_ASSOC);
+    $consulta = $conn->prepare("SELECT nombre, apellidos FROM usuaris WHERE id = ? AND rol = 'alumno'");
+    $consulta->execute([$idAlumno]);
+    $alumno = $consulta->fetch();
 
     if (!$alumno) {
-        header($rol === 'alumno' ? 'Location: logout.php' : 'Location: bienvenida.php?error=2');
-        exit;
+        irA($rol === 'alumno' ? 'logout.php' : 'bienvenida.php?error=2');
     }
 
     $matriculasStmt = $conn->prepare(
@@ -49,24 +40,19 @@ try {
          INNER JOIN ciclos c ON c.id = a.ciclo_id
          INNER JOIN niveles n ON n.id = a.nivel_id
          INNER JOIN promociones p ON p.id = m.promocion_id
-         WHERE m.alumno_id = :alumno
+         WHERE m.alumno_id = ?
          ORDER BY p.id DESC, c.nombre, n.id, a.nombre'
     );
-    $matriculasStmt->execute(['alumno' => $idAlumno]);
-    $matriculas = $matriculasStmt->fetchAll(PDO::FETCH_ASSOC);
+    $matriculasStmt->execute([$idAlumno]);
+    $matriculas = $matriculasStmt->fetchAll();
 } catch (PDOException $exception) {
     error_log('notas.php: ' . $exception->getMessage());
-    http_response_code(500);
     exit('No se pudieron consultar las notas.');
-}
-
-function e(?string $valor): string
-{
-    return htmlspecialchars($valor ?? '', ENT_QUOTES, 'UTF-8');
 }
 
 $suma = 0.0;
 $evaluadas = 0;
+// Las matrículas sin nota no participan en el cálculo de la media.
 foreach ($matriculas as $matricula) {
     if ($matricula['nota'] !== null) {
         $suma += (float) $matricula['nota'];
@@ -75,29 +61,17 @@ foreach ($matriculas as $matricula) {
 }
 $media = $evaluadas > 0 ? number_format($suma / $evaluadas, 2, ',', '') : '—';
 $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
+
+$tituloPagina = 'Notas del alumno';
+include 'includes/cabecera.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notas del alumno</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
     <div class="app">
-        <aside class="sidebar">
-            <div class="sidebar__brand">
-                <img class="sidebar__logo" src="img/logo_gestion_nota.png" alt="Logo del Colegio Internacional San Miguel Arcángel">
-                <p class="sidebar__name">Colegio Internacional<br>San Miguel Arcángel</p>
-            </div>
-            <a class="sidebar__logout" href="logout.php">Cerrar sesión</a>
-        </aside>
+        <?php include 'includes/barra.php'; ?>
 
         <div class="main">
             <header class="topbar">
                 <span></span>
-                <span class="user-pill"><?= e($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
+                <span class="user-pill"><?= escapar($_SESSION['user_full_name'] ?? $_SESSION['user_name'] ?? '') ?></span>
             </header>
 
             <div class="page-header">
@@ -110,43 +84,43 @@ $nombreCompleto = $alumno['nombre'] . ' ' . $alumno['apellidos'];
 
             <section class="card">
                 <div class="card__head">
-                    <span><?= e($nombreCompleto) ?></span>
-                    <?php if ($rol !== 'alumno'): ?>
-                        <a href="bienvenida.php">&larr; Volver al listado</a>
-                    <?php endif; ?>
+                    <span><?= escapar($nombreCompleto) ?></span>
+                    <?php if ($rol !== 'alumno') { ?>
+                        <a class="card__link" href="bienvenida.php">&larr; Volver al listado</a>
+                    <?php } ?>
                 </div>
-                <?php if (!$matriculas): ?>
+                <?php if (!$matriculas) { ?>
                     <p class="empty">Este alumno todavía no tiene matrículas.</p>
-                <?php else: ?>
+                <?php } else { ?>
                     <div class="table-wrap">
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Promoción</th>
-                                    <th>Ciclo</th>
-                                    <th>Curso</th>
-                                    <th>Asignatura</th>
-                                    <th>Nota</th>
+                                    <th class="table-heading">Promoción</th>
+                                    <th class="table-heading">Ciclo</th>
+                                    <th class="table-heading">Curso</th>
+                                    <th class="table-heading">Asignatura</th>
+                                    <th class="table-heading">Nota</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($matriculas as $matricula): ?>
-                                    <tr>
-                                        <td><?= e($matricula['promocion']) ?></td>
-                                        <td><?= e($matricula['ciclo']) ?></td>
-                                        <td><?= e($matricula['curso']) ?></td>
-                                        <td class="cell-name"><?= e($matricula['asignatura']) ?></td>
-                                        <td><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
+                                <?php foreach ($matriculas as $matricula) { ?>
+                                    <tr class="table-row">
+                                        <td class="table-cell" data-label="Promoción"><?= escapar($matricula['promocion']) ?></td>
+                                        <td class="table-cell" data-label="Ciclo"><?= escapar($matricula['ciclo']) ?></td>
+                                        <td class="table-cell" data-label="Curso"><?= escapar($matricula['curso']) ?></td>
+                                        <td class="table-cell cell-name"><?= escapar($matricula['asignatura']) ?></td>
+                                        <td class="table-cell" data-label="Nota"><?= $matricula['nota'] !== null ? number_format((float) $matricula['nota'], 2, ',', '') : '—' ?></td>
                                     </tr>
-                                <?php endforeach; ?>
-                                <tr>
-                                    <td class="cell-name" colspan="4">Media (<?= $evaluadas ?> calificaciones)</td>
-                                    <td class="cell-name"><?= $media ?></td>
+                                <?php } ?>
+                                <tr class="table-row table-row--total">
+                                    <td class="table-cell cell-name" colspan="4">Media (<?= $evaluadas ?> calificaciones)</td>
+                                    <td class="table-cell cell-name" data-label="Nota media"><?= $media ?></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                <?php endif; ?>
+                <?php } ?>
             </section>
         </div>
     </div>
